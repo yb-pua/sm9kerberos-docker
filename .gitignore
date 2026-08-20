@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# 运行时产物（不提交）
+数据/logs/
+数据/faces/
+数据/*.xlsx
+*.log
+
+# 特征缓存 / 模型
+*.npy
+*.onnx
+cache/
+
+# Docker 构建产物
+__pycache__/
+.DS_Store

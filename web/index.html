@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>V8 系统验证 · 前端演示</title>
+<style>
+  * { box-sizing: border-box; font-family: "Segoe UI", "Microsoft YaHei", monospace; }
+  body { margin: 0; background: #0f172a; color: #e2e8f0; display: flex; height: 100vh; }
+  .left { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+  .mid { width: 360px; background: #1e293b; border-left: 1px solid #334155; padding: 16px; overflow-y: auto; }
+  .right { width: 440px; background: #1e293b; border-left: 1px solid #334155; display: flex; flex-direction: column; }
+  h1 { font-size: 19px; margin: 0; color: #38bdf8; }
+  .sub { font-size: 12px; color: #94a3b8; }
+  .video-wrap { border-radius: 12px; overflow: hidden; background: #000; max-width: 620px; }
+  video { width: 100%; display: block; transform: scaleX(-1); }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+  button { background: #334155; color: #e2e8f0; border: 1px solid #475569; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  button:hover { background: #475569; }
+  button.primary { background: #0ea5e9; border-color: #0ea5e9; color: #fff; font-weight: 600; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .status { font-size: 13px; color: #94a3b8; min-height: 18px; }
+  .status.ok { color: #4ade80; } .status.err { color: #f87171; }
+  .card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .card h3 { margin: 0 0 8px; font-size: 13px; color: #38bdf8; }
+  .kv { font-size: 12px; line-height: 1.8; word-break: break-all; }
+  .kv b { color: #94a3b8; font-weight: normal; }
+  .hex { color: #fbbf24; }
+  .tag { display: inline-block; background: #14532d; color: #4ade80; padding: 1px 8px; border-radius: 4px; font-size: 11px; }
+  .faces-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .faces-grid img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 4px; cursor: pointer; }
+  .face-person { margin-bottom: 12px; }
+  .face-name { font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
+  .log-head { padding: 12px 16px; font-size: 14px; font-weight: 600; color: #38bdf8; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; }
+  .log { flex: 1; overflow-y: auto; padding: 10px 14px; font-size: 11px; line-height: 1.7; }
+  .log .line { white-space: pre-wrap; word-break: break-all; border-bottom: 1px dashed #334155; padding: 3px 0; }
+  .log .line .t { color: #64748b; margin-right: 6px; }
+  .badge { display: inline-block; background: #14532d; color: #4ade80; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div>
+      <h1>V8 系统验证 · 零信任 P2P 统一跑通演示</h1>
+      <div class="sub">SM9 国密 + 人脸生物特征 · CS 模型 · 注册 / 认证 / P2PVPN / MCP</div>
+    </div>
+    <div class="video-wrap"><video id="video" autoplay playsinline muted></video></div>
+    <canvas id="canvas" style="display:none"></canvas>
+    <div class="controls">
+      <button id="btn-open" class="primary" onclick="openCamera()">打开摄像头</button>
+      <button id="btn-register" onclick="register()" disabled>① 注册（拍 5 张）</button>
+      <button id="btn-auth" onclick="authenticate()" disabled>② 认证（拍 1 张）</button>
+      <button id="btn-mcp" onclick="mcpCall()" disabled>③ MCP 调用</button>
+    </div>
+    <div id="status" class="status">等待打开摄像头…</div>
+
+    <div class="card" style="max-width:620px">
+      <h3>P2P VPN 组网拓扑（分层：控制面 / 数据面）</h3>
+      <canvas id="topo" width="600" height="300" style="width:100%;background:#0b1220;border-radius:8px"></canvas>
+      <div id="vpn-steps" class="kv" style="margin-top:8px">点击「建立 P2P VPN」查看隧道建立流程</div>
+      <div id="vpn-key" class="kv hex" style="margin-top:4px">—</div>
+      <button id="btn-vpn" class="primary" onclick="loadVPN()" style="margin-top:8px">建立 P2P VPN</button>
+    </div>
+  </div>
+
+  <div class="mid">
+    <h3 style="font-size:14px;color:#38bdf8;margin:0 0 10px">人脸特征捕获</h3>
+    <div class="card">
+      <h3>特征摘要（512 维）</h3>
+      <div id="feature" class="kv">尚未捕获</div>
+    </div>
+    <div class="card">
+      <h3>生物密钥 bio_key</h3>
+      <div id="bio_key" class="kv hex">—</div>
+    </div>
+    <div class="card">
+      <h3>key_hash（SM3）</h3>
+      <div id="key_hash" class="kv hex">—</div>
+    </div>
+    <div class="card">
+      <h3>认证结果</h3>
+      <div id="auth_info" class="kv">—</div>
+    </div>
+    <div class="card">
+      <h3>照片详情（点击 faces 缩略图）</h3>
+      <div id="face_info" class="kv">点击右侧照片查看特征与流程日志</div>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="log-head"><span>运行日志</span><span id="dot" class="badge">● 实时</span></div>
+    <div class="log" id="log" style="flex:0 0 26%"><div class="line">前端已就绪，请打开摄像头。</div></div>
+    <div class="log-head" style="border-top:1px solid #334155"><span>实验数据（方向一~三真实数据）</span><span class="badge">V7</span></div>
+    <div class="log" id="exp-box" style="flex:1 1 44%"><div class="line">加载中…</div></div>
+    <div class="log-head" style="border-top:1px solid #334155"><span>faces 本地特征照片</span><span class="badge" id="face-count">0 张</span></div>
+    <div style="padding:5px 14px;font-size:11px;color:#fbbf24;background:#451a03;border-bottom:1px solid #334155;">⚠️ 演示数据（LFW 公开数据集），真实部署请删除</div>
+    <div class="log" id="faces-box" style="flex:0 0 26%"><div class="line">加载中…</div></div>
+  </div>
+
+<script>
+const API = 'http://127.0.0.1:8765';
+let stream = null;
+
+function setStatus(msg, ok) {
+  const s = document.getElementById('status');
+  s.textContent = msg;
+  s.className = 'status ' + (ok === true ? 'ok' : ok === false ? 'err' : '');
+}
+function addLog(msg) {
+  const box = document.getElementById('log');
+  const line = document.createElement('div');
+  line.className = 'line';
+  const t = new Date().toLocaleTimeString('zh-CN', {hour12:false});
+  line.innerHTML = `<span class="t">${t}</span>${msg}`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+function showFeature(f) {
+  if (!f) return;
+  document.getElementById('feature').innerHTML =
+    `维度 <b>${f.dim}</b> · 均值 <b>${f.mean}</b> · 标准差 <b>${f.std}</b> · 范数 <b>${f.norm}</b><br>` +
+    `前8值: <span class="hex">${f.top8.join(', ')}</span>`;
+}
+
+async function openCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video: {width:640, height:480}, audio: false});
+    document.getElementById('video').srcObject = stream;
+    setStatus('摄像头已打开（驱动正常）', true);
+    addLog('摄像头 getUserMedia 成功');
+    document.getElementById('btn-register').disabled = false;
+    document.getElementById('btn-open').disabled = true;
+  } catch (e) {
+    setStatus('摄像头打开失败: ' + e.message, false);
+    addLog('摄像头失败: ' + e.message);
+  }
+}
+function snap() {
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  const ctx = canvas.getContext('2d');
+  ctx.translate(canvas.width, 0); ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.9);
+}
+async function post(path, body) {
+  const r = await fetch(API + path, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+async function register() {
+  setStatus('采集 5 张人脸…', null);
+  addLog('开始注册：连续采集 5 张人脸');
+  const images = [];
+  for (let i = 0; i < 5; i++) { images.push(snap()); addLog(`采集第 ${i+1}/5 张`); await new Promise(r => setTimeout(r, 500)); }
+  try {
+    const res = await post('/api/register', {user_id: 'demo-user', images});
+    setStatus(res.ok ? '注册成功' : '注册失败: ' + res.error, res.ok);
+    if (res.ok) {
+      document.getElementById('bio_key').textContent = res.bio_key;
+      document.getElementById('key_hash').textContent = res.key_hash;
+      showFeature(res.feature);
+      addLog(`注册成功 n=${res.n_images} bio_key=${res.bio_key.slice(0,12)}…`);
+    } else { addLog('注册失败: ' + res.error); }
+    document.getElementById('btn-auth').disabled = !res.ok;
+  } catch (e) { setStatus('注册请求失败: ' + e.message, false); addLog('注册异常: ' + e.message); }
+}
+
+async function authenticate() {
+  setStatus('采集 1 张人脸认证…', null);
+  addLog('开始认证：采集 1 张人脸');
+  try {
+    const res = await post('/api/authenticate', {image: snap()});
+    showFeature(res.feature);
+    const ai = document.getElementById('auth_info');
+    if (res.ok) {
+      ai.innerHTML = `<span class="tag">成功</span> TGT <span class="hex">${res.ticket_id}</span>`;
+      setStatus('认证成功', true);
+      addLog('认证成功 TGT=' + res.ticket_id);
+    } else {
+      ai.innerHTML = `<span class="tag" style="background:#7f1d1d;color:#fca5a5">失败</span> ${res.error||''}`;
+      setStatus('认证失败: ' + res.error, false);
+      addLog('认证失败: ' + res.error);
+    }
+    document.getElementById('btn-mcp').disabled = !res.ok;
+  } catch (e) { setStatus('认证请求失败: ' + e.message, false); addLog('认证异常: ' + e.message); }
+}
+
+async function mcpCall() {
+  setStatus('MCP 调用中…', null);
+  addLog('MCP 调用（双签名链 + 四步验证）');
+  try {
+    const res = await post('/api/mcp', {path: '/home/demo/paper-v8.txt'});
+    setStatus(res.ok ? 'MCP 调用成功' : 'MCP 失败', res.ok);
+    addLog(res.ok ? 'MCP 结果: ' + JSON.stringify(res.result) : 'MCP 失败: ' + res.error);
+  } catch (e) { setStatus('MCP 请求失败: ' + e.message, false); addLog('MCP 异常: ' + e.message); }
+}
+
+async function showFaceInfo(person, file) {
+  const box = document.getElementById('face_info');
+  box.innerHTML = `加载 ${person}/${file} …`;
+  try {
+    const r = await fetch(`${API}/api/face_info?person=${encodeURIComponent(person)}&file=${encodeURIComponent(file)}`);
+    const d = await r.json();
+    let html = `<b>${d.person}</b> / ${d.file}<br>`;
+    if (d.feature) {
+      html += `特征: 维度 <b>${d.feature.dim}</b> · 均值 <b>${d.feature.mean}</b> · 标准差 <b>${d.feature.std}</b> · 范数 <b>${d.feature.norm}</b><br>` +
+              `前8值: <span class="hex">${d.feature.top8.join(', ')}</span><br>`;
+    } else {
+      html += `特征: 无缓存<br>`;
+    }
+    if (d.flow) {
+      const f = d.flow;
+      html += `流程日志: 注册 <b>${f.register}</b> · 认证 <b>${f.authenticate}</b> · MCP <b>${f.mcp}</b>`;
+    } else {
+      html += `流程日志: 无记录`;
+    }
+    box.innerHTML = html;
+    addLog(`查看照片 ${person}/${file}`);
+  } catch (e) { box.innerHTML = '查询失败: ' + e.message; }
+}
+
+// 加载 faces 照片
+async function loadFaces() {
+  try {
+    const r = await fetch(API + '/api/faces');
+    const d = await r.json();
+    const box = document.getElementById('faces-box');
+    box.innerHTML = '';
+    let total = 0;
+    const persons = d.persons || [];
+    const shown = persons.slice(0, 30);  // 展示前 30 人，避免渲染过多
+    for (const p of shown) {
+      const div = document.createElement('div');
+      div.className = 'face-person';
+      div.innerHTML = `<div class="face-name">${p.name}（${p.images.length} 张）</div>`;
+      const grid = document.createElement('div');
+      grid.className = 'faces-grid';
+      for (const img of p.images.slice(0, 5)) {
+        const im = document.createElement('img');
+        im.src = `${API}/api/face_image?person=${encodeURIComponent(p.name)}&file=${encodeURIComponent(img)}`;
+        im.title = img;
+        im.onclick = () => showFaceInfo(p.name, img);
+        grid.appendChild(im);
+      }
+      div.appendChild(grid);
+      box.appendChild(div);
+      total += p.images.length;
+    }
+    document.getElementById('face-count').textContent = total + ' 张（显示前30人）';
+    if (persons.length > 30) box.innerHTML += `<div class="line">… 共 ${persons.length} 人</div>`;
+  } catch (e) { document.getElementById('faces-box').innerHTML = '<div class="line">faces 加载失败</div>'; }
+}
+loadFaces();
+
+async function loadExperiments() {
+  try {
+    const r = await fetch(API + '/api/experiments');
+    const d = await r.json();
+    const box = document.getElementById('exp-box');
+    box.innerHTML = '';
+    for (const [dir, items] of Object.entries(d)) {
+      const h = document.createElement('div');
+      h.style.cssText = 'font-size:12px;color:#38bdf8;font-weight:600;margin:8px 0 4px;';
+      h.textContent = dir;
+      box.appendChild(h);
+      for (const it of items) {
+        const card = document.createElement('div');
+        card.className = 'line';
+        card.innerHTML = `<b style="color:#cbd5e1">${it.id} ${it.name}</b>`;
+        box.appendChild(card);
+        for (const [k, v] of it.m) {
+          const row = document.createElement('div');
+          row.className = 'line';
+          row.style.paddingLeft = '12px';
+          row.innerHTML = `<span class="t">${k}</span><span style="color:#fbbf24">${v}</span>`;
+          box.appendChild(row);
+        }
+      }
+    }
+  } catch (e) {
+    document.getElementById('exp-box').innerHTML = '<div class="line">实验数据加载失败</div>';
+  }
+}
+loadExperiments();
+
+function drawTopology() {
+  const c = document.getElementById('topo');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const nodes = {
+    kdc:   {x: 220, y: 70,  id: 'kdc',   label: 'KDC 认证', color: '#38bdf8'},
+    relay: {x: 400, y: 70,  id: 'relay', label: 'Relay 中继', color: '#38bdf8'},
+    alice: {x: 170, y: 230, id: 'alice', label: 'alice 设备', color: '#4ade80'},
+    bob:   {x: 450, y: 230, id: 'bob',   label: 'bob 设备', color: '#4ade80'},
+  };
+  const edges = [
+    {from: 'alice', to: 'kdc', color: '#64748b', dash: []},
+    {from: 'bob', to: 'kdc', color: '#64748b', dash: []},
+    {from: 'alice', to: 'relay', color: '#f59e0b', dash: [6, 4]},
+    {from: 'bob', to: 'relay', color: '#f59e0b', dash: [6, 4]},
+    {from: 'alice', to: 'bob', color: '#4ade80', dash: [], width: 3},
+  ];
+
+  // 层标签
+  ctx.font = '11px monospace';
+  ctx.fillStyle = '#64748b';
+  ctx.fillText('控制面（KDC 认证 + Relay 信令，星型）', 12, 18);
+  ctx.fillText('数据面（alice ↔ bob P2P 直连隧道）', 12, 185);
+
+  // 连线
+  for (const e of edges) {
+    const a = nodes[e.from], b = nodes[e.to];
+    ctx.beginPath();
+    ctx.setLineDash(e.dash);
+    ctx.strokeStyle = e.color;
+    ctx.lineWidth = e.width || 1.5;
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // P2P 直连标注
+  ctx.fillStyle = '#4ade80';
+  ctx.font = '10px monospace';
+  ctx.fillText('SM9 隧道', (nodes.alice.x + nodes.bob.x) / 2 - 28, 210);
+
+  // 节点
+  for (const n of Object.values(nodes)) {
+    ctx.beginPath();
+    ctx.fillStyle = n.color;
+    ctx.arc(n.x, n.y, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(n.id, n.x, n.y + 4);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '11px monospace';
+    ctx.fillText(n.label, n.x, n.y + 38);
+  }
+}
+
+async function loadVPN() {
+  document.getElementById('vpn-steps').innerHTML = '建立隧道中（SM9 密钥协商）…';
+  try {
+    const r = await fetch(API + '/api/vpn');
+    const d = await r.json();
+    drawTopology();
+    document.getElementById('vpn-steps').innerHTML = d.steps.map(s =>
+      `<span class="tag" style="${s.ok ? '' : 'background:#7f1d1d;color:#fca5a5'}">${s.ok ? '✓' : '✗'}</span> ${s.name}`
+    ).join('  ');
+    const sk = d.session_key;
+    document.getElementById('vpn-key').innerHTML =
+      `alice <b>${sk.alice}</b>…  /  bob <b>${sk.bob}</b>…  /  一致 <b>${sk.match}</b>`;
+    addLog('P2P VPN 建立: ' + (sk.match ? '会话密钥一致 ✓' : '失败 ✗'));
+  } catch (e) {
+    document.getElementById('vpn-steps').innerHTML = '建立失败: ' + e.message;
+  }
+}
+
+// 后端日志轮询
+setInterval(async () => {
+  try {
+    const r = await fetch(API + '/api/logs');
+    const d = await r.json();
+    const box = document.getElementById('log');
+    const rendered = box.dataset.n || 0;
+    if (d.logs.length > rendered) {
+      for (const line of d.logs.slice(rendered)) {
+        const div = document.createElement('div');
+        div.className = 'line';
+        div.innerHTML = `<span class="t">[后端]</span>${line}`;
+        box.appendChild(div);
+      }
+      box.dataset.n = d.logs.length;
+      box.scrollTop = box.scrollHeight;
+    }
+  } catch (e) {}
+}, 1500);
+</script>
+</body>
+</html>

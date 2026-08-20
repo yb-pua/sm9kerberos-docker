@@ -1,0 +1,12 @@
+.git
+.gitignore
+数据/logs/
+数据/faces/
+数据/*.xlsx
+__pycache__/
+**/__pycache__/
+*.pyc
+*.log
+Dockerfile
+docker-compose.yml
+README.md

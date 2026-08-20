@@ -1,0 +1,49 @@
+# V9 系统验证 · Docker Compose
+# 三服务：server（KGC/认证/MCP 服务端）· client（CS 客户端全流程）· web（前端演示）
+#
+# 数据/模型一律挂载卷，镜像内不含大文件：
+#   - insightface 模型  → /models/insightface
+#   - V7 实验数据/cache → /v7
+#   - faces 演示照片    → /app/数据/faces
+#   - 日志/结果         → ./数据
+
+services:
+  server:
+    build: .
+    image: v9-system
+    command: ["python", "-B", "run_server.py"]
+    environment:
+      DATA_DIR: /data
+      HOST: 0.0.0.0
+      PORT: "9100"
+    ports:
+      - "9100:9100"
+    volumes:
+      - ./数据:/data
+
+  client:
+    build: .
+    image: v9-system
+    command: ["python", "-B", "run_client.py"]
+    depends_on:
+      - server
+    environment:
+      SERVER_URL: http://server:9100
+      DATA_DIR: /data
+    volumes:
+      - ./数据:/data
+
+  web:
+    build: .
+    image: v9-system
+    command: ["python", "-B", "web_server.py"]
+    ports:
+      - "8765:8765"
+    environment:
+      INSIGHTFACE_ROOT: /models/insightface
+      V7_ROOT: /v7
+    volumes:
+      - ./数据:/app/数据
+      - /home/yfish/trae/code/dataset/insightface:/models/insightface
+      - /home/yfish/trae/code/V7大论文逻辑版-预上线:/v7
+      - /home/yfish/trae/code/V8系统验证/数据/faces:/app/数据/faces

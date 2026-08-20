@@ -1,0 +1,11 @@
+numpy>=1.24
+gmalg>=1.1.0
+reedsolo>=2.0
+Pillow>=10.0
+opencv-python-headless>=4.8
+onnx>=1.16
+onnxruntime>=1.17
+tqdm>=4.66
+requests>=2.31
+scipy>=1.10
+scikit-image>=0.21
