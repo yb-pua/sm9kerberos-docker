@@ -25,12 +25,14 @@ def _pack(obj: dict) -> bytes:
 class Relay:
     def __init__(self, sm9_engine, kdc, audit_logger: Optional[AuditLogger] = None,
                  now_fn: Optional[Callable[[], float]] = None,
-                 relay_id: str = "relay-1"):
+                 relay_id: str = "relay-1",
+                 credential_ttl: float = 1800.0):
         self.kdc = kdc
         self.relay_did = make_device_did(relay_id, "realm")
         sm9_engine.derive_sk(self.relay_did)
         self.audit = audit_logger
         self._now_fn = now_fn or time.time
+        self.credential_ttl = float(credential_ttl)
         self.relay_id = relay_id
         self._warrant = None
         self.replay_cache = make_st_replay_cache()
@@ -184,7 +186,8 @@ class Relay:
             pend["parent_auth_ticket_id"], pend["ticket_id"],
             pend["verified_netperm"], pend["service"], vaddr,
             pend["st_fingerprint"],
-            exp=min(self.now() + 1800.0, pend["st_end"]), now_fn=self.now)
+            exp=min(self.now() + self.credential_ttl,
+                    pend["st_end"]), now_fn=self.now)
         self.admitted[vaddr] = {"did": did, "credential": credential,
                                 "admitted_at": self.now()}
         self.pending.pop(challenge_id, None)

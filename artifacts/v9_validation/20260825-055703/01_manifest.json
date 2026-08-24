@@ -1,0 +1,46 @@
+{
+  "generated_at": "2026-08-25T06:00:14+0800",
+  "validation_id": "20260825-055703",
+  "files": {
+    "02_env_info.json": {
+      "sha256": "6a628b5c0fd4910d",
+      "bytes": 498
+    },
+    "03_unit_pytest.txt": {
+      "sha256": "5952b218382e51f5",
+      "bytes": 80
+    },
+    "04_sdk_tests.txt": {
+      "sha256": "820b1ac64cfd3a66",
+      "bytes": 1496
+    },
+    "05_integration_single.txt": {
+      "sha256": "4396bbd6410adc84",
+      "bytes": 80
+    },
+    "06_integration_multi.txt": {
+      "sha256": "eb27a136c18598ae",
+      "bytes": 80
+    },
+    "09_topology_snapshot.json": {
+      "sha256": "c545c1fd174f9de7",
+      "bytes": 4869
+    },
+    "10_audit_samples.json": {
+      "sha256": "e5e25eeaee087f6c",
+      "bytes": 2925
+    },
+    "11_known_limitations.md": {
+      "sha256": "ac80bc92ceb88c5d",
+      "bytes": 1123
+    },
+    "integration_multi.junit.xml": {
+      "sha256": "9af4436f4921440f",
+      "bytes": 1570
+    },
+    "integration_single.junit.xml": {
+      "sha256": "8aa8d37e63319d8b",
+      "bytes": 2406
+    }
+  }
+}

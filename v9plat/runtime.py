@@ -146,7 +146,8 @@ class ServerRuntime:
         self.kdc = KDC(self.sm9, audit_logger=audit)
         self.relay = Relay(self.sm9, self.kdc,
                            relay_id=f"relay-{self.node_id[:12]}",
-                           audit_logger=audit)
+                           audit_logger=audit,
+                           credential_ttl=cfg.SESSION_CREDENTIAL_TTL)
         self.relay.setup_proxy()
         self.registry = build_default_registry()
         self.registry.register(
@@ -414,7 +415,8 @@ class ServerRuntime:
                 if not dev.enroll(self.kdc):
                     raise api_error(E_NOT_AUTHENTICATED,
                                     "device binding rejected")
-                dev.obtain_authorization(self.kdc, self._netperm())
+                dev.obtain_authorization(self.kdc, self._netperm(),
+                                         ttl=cfg.AUTH_TTL)
             s.device = dev
             s.agent_did = dev.did
             s.state = ST_AGENT_REGISTERED

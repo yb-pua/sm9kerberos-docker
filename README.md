@@ -1,112 +1,110 @@
-# V9 系统验证（Docker 化 · CS 真分离）
+# SM9 Kerberos V9 —— 容器化多节点安全服务平台
 
-在 V8 端到端跑通系统基础上引入 **Docker 容器化**，并将 Client/Server 由
-单进程共享改为 **CS 真分离**（KGC 主密钥仅存服务端容器，客户端只持主公钥 +
-自身私钥，通过 HTTP RPC 交互）。展示与调用统一用 Docker 完成。
+生物门控 + 设备 DID + ST 双票据 + MCP 工具授权的**容器化安全平台**。
+V8 单机端到端系统（sm9kerberos-mvp）的安全核心被完整复用，V9 将其重构为：
 
-## 一、与 V8 的区别
+```
+C 端（不持敏感材料）→ TS Client SDK → Gateway（唯一公网入口）
+    → N 个同构 S Node（每节点一套进程级共享 ServerRuntime）
+    → Redis（注册表/路由/挑战/幂等/限流） + PostgreSQL（审计/票据持久化）
+```
 
-| 维度 | V8 | V9 |
+> V9 定位为**工程与部署形态升级**：密码学协议（SM9 / BioKey / DID / ST /
+> 审计链）与 V8 保持同一套实现，未做算法改动。所有模拟组件
+> （SimulatedBioTEE、simulated P2P）为接口级模拟。
+
+## 快速开始
+
+```bash
+# 单 S 节点（默认）
+docker compose up -d --build
+
+# 3 个同构 S Node（无固定 container_name，可任意 scale）
+docker compose up -d --build --scale s-node=3
+
+# 可选监控（Prometheus 自动发现全部 s-node 副本 + Grafana）
+docker compose --profile monitoring up -d prometheus grafana
+```
+
+入口：
+
+| 服务 | 地址 | 说明 |
 |---|---|---|
-| 部署形态 | 本机 `.venv` + `python -B run_demo.py` | Docker 镜像 + Compose 编排 |
-| CS 模型 | 单进程共享 `SM9Engine`（含 KGC 主密钥） | 双容器分离，主密钥仅存 server |
-| 客户端密钥 | 本地 `derive_sk`（持主密钥） | 受限引擎 + RPC 派生下发 |
-| 展示 | `web_server.py` 直跑 | `web` 容器（端口 8765） |
-| 路径 | 硬编码绝对路径 | 环境变量 + 挂载卷 |
+| Gateway API | http://localhost:8000 | 唯一公网入口：`/api/v1/*`、`POST /mcp/v1` |
+| OpenAPI 文档 | http://localhost:8000/openapi.json （`/docs` Swagger UI） | 手写 OpenAPI 3.1 |
+| Reference Web Client | http://localhost:8080 | 五页签演示前端，仅经 SDK 调用 |
 
-**密码学/协议实现零改动**：只新增了传输层（RPC）与受限密钥引擎，复用
-V8 的 core/生物/认证/组网/mcp 全部逻辑。
+健康探针：`GET /healthz`（存活）、`GET /readyz`（就绪，含 `healthy_nodes`）、
+`GET /metrics`（Prometheus 文本格式）。
 
-## 二、目录结构（新增部分）
-
-```
-V9-Docker版/
-├── Dockerfile            # 单镜像（python:3.12-slim + 精炼依赖）
-├── docker-compose.yml    # server / client / web 三服务编排
-├── requirements.txt      # V9 专属依赖（cv2→headless，insightface 单独 --no-deps）
-├── .dockerignore
-├── run_server.py         # 服务端入口：KGC 主密钥 + HTTP API（:9100）
-├── run_client.py         # 客户端入口：受限引擎 + 全流程（注册→认证→VPN→MCP）
-├── core/rpc_codec.py     # RPC 通用序列化（bytes↔hex，双方共用）
-├── core/sm9_engine.py    # 新增 SM9ClientEngine（受限引擎）+ 密钥导出接口
-├── client/remote.py      # RemoteServer / RemoteKDC 代理 + make_remote_client
-├── server/api_server.py  # 服务端 HTTP API（/sm9/* + /rpc）
-└── （其余与 V8 相同的 core/生物/认证/组网/mcp/client/server/web）
-```
-
-## 三、运行方式
-
-### 方式一：Docker Compose（推荐）
+## 一条命令跑通最小链路
 
 ```bash
-cd /home/yfish/trae/code/V9-Docker版
-docker compose up --build
+SID=$(curl -s -X POST localhost:8000/api/v1/sessions \
+  -H 'Content-Type: application/json' \
+  -d '{"user_id":"alice","fixture_subject_id":"subj-1"}' | python3 -c "import json,sys;print(json.load(sys.stdin)['session_id'])")
+
+curl -s -X POST localhost:8000/api/v1/flows/bootstrap \
+  -H "X-Session-ID: $SID" -H 'Content-Type: application/json' \
+  -d "{\"user_id\":\"alice\",\"session_id\":\"$SID\",\"fixture_subject_id\":\"subj-1\"}"
+# → 生物注册+验证 → 设备 DID → ST 准入 → MCP grant → session_token(Bearer)
 ```
 
-- `server`：KGC 主密钥 + 认证/MCP 服务端，暴露 `:9100`。
-- `client`：启动后等待 server 就绪，自动跑完整流程（注册→认证→P2PVPN→MCP），
-  日志在 `docker compose logs client` 查看。
-- `web`：前端演示，浏览器打开 http://127.0.0.1:8765 （摄像头 + 真实人脸）。
-
-只跑 CS 分离流程（不起前端）：
+拿到 `session_token` 后即可调 MCP：
 
 ```bash
-docker compose up server client
+curl -s -X POST localhost:8000/mcp/v1 \
+  -H "Authorization: Bearer $TOKEN" -H "X-Session-ID: $SID" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
+curl -s -X POST localhost:8000/mcp/v1 \
+  -H "Authorization: Bearer $TOKEN" -H "X-Session-ID: $SID" \
+  -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+curl -s -X POST localhost:8000/mcp/v1 \
+  -H "Authorization: Bearer $TOKEN" -H "X-Session-ID: $SID" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"protected.echo","arguments":{"message":"hi"}}}'
 ```
 
-只跑前端演示：
+## 目录导览
+
+```
+├── v9plat/               # 平台层：共享 ServerRuntime / 统一 API / Gateway
+│   ├── runtime.py        #   进程级共享 ServerRuntime（sm9/tee/kdc/relay/mcp 一套）
+│   ├── snode_app.py      #   S Node HTTP 应用（/api/v1 + /mcp/v1）
+│   ├── gateway_main.py   #   Gateway：RR + owner routing + 聚合
+│   ├── stores.py         #   RedisStore / MemoryStore（owner/chal/nonce/rate/idem/token）
+│   ├── db.py             #   PostgreSQL / SQLite（审计链 + 票据表）
+│   └── openapi.py        #   OpenAPI 3.1 手写规格
+├── core/ mcp/ 组网/ 认证/ 生物/   # V8 安全核心（原样复用，禁止改动语义）
+├── packages/client-sdk/  # TypeScript Client SDK（零运行时依赖，四接口注入）
+├── reference-client/     # Reference Web Client（仅经 SDK 调用）
+├── tests/unit            # 单元测试（48 个）
+├── tests/integration     # 集成测试（单S全链 + 多节点 11 条安全场景）
+├── tests/load            # 并发压测（100 会话 / 1000 MCP 调用，1S vs 3S）
+├── scripts/run_validation.sh   # 一键全量验证 → artifacts/
+├── deploy/               # Prometheus / Grafana provisioning
+└── docs/                 # 架构/API/安全模型/部署/V10 前端指南/V8 映射
+```
+
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 总体架构、owner routing、共享运行时 |
+| [docs/API.md](docs/API.md) | REST + MCP 接口约定、错误模型、幂等与重试 |
+| [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) | 安全边界、双票据链、已知限制 |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Compose 部署、扩容、PG 要求、监控 |
+| [docs/V10_FRONTEND_GUIDE.md](docs/V10_FRONTEND_GUIDE.md) | 前端接入 SDK 指南 |
+| [docs/V8_TO_V9_MAPPING.md](docs/V8_TO_V9_MAPPING.md) | V8 → V9 组件映射与差异 |
+| [TASKS.md](TASKS.md) | 交付任务跟踪 |
+| artifacts/v9_validation/&lt;ts&gt;/ | 全量验证产物（测试/压测/拓扑/审计样本） |
+
+## 验证
 
 ```bash
-docker compose up web
+# 单元 + SDK 测试（无 Docker 依赖）
+.venv/bin/python -m pytest tests/unit -q
+cd packages/client-sdk && npm install && npm test
+
+# 全量验证（构建栈 → 单S/3S 集成 11 场景 → 压测对比 → artifacts 落盘）
+bash scripts/run_validation.sh
 ```
-
-### 方式二：本机直接运行（无 Docker 调试用）
-
-```bash
-# 终端 1：服务端（持主密钥）
-DATA_DIR=/tmp/v9-data python -B run_server.py
-
-# 终端 2：客户端（受限引擎，走 RPC）
-DATA_DIR=/tmp/v9-data SERVER_URL=http://127.0.0.1:9100 python -B run_client.py
-```
-
-## 四、CS 真分离架构
-
-```
-┌─ server 容器（KGC 主密钥）──────────────┐
-│ SM9Engine（完整，含 msk）                │
-│  GET /sm9/public      → mpk_s/mpk_e     │
-│  POST /sm9/derive_keys → 用户私钥下发    │
-│  POST /rpc            → 认证/组网/MCP    │
-└──────────────┬──────────────────────────┘
-               │ HTTP（内网 compose 网络）
-┌──────────────▼──────────────────────────┐
-│ client 容器（SM9ClientEngine，无主密钥） │
-│ 仅持主公钥 + 自身私钥；derive_sk 走 RPC  │
-│ RemoteServer/RemoteKDC 代理对象直调      │
-└─────────────────────────────────────────┘
-```
-
-- 客户端 `client.py` / `device.py` / `mcp_agent.py` 的调用代码**零改动**：
-  传入的 `server`/`kdc` 替换为 `RemoteServer`/`RemoteKDC` 代理即可。
-- 密钥下发为**明文 HTTP（内网演示简化）**，真实部署需用安全信道；README 明确标注。
-
-## 五、依赖 / 模型 / 数据（挂载卷，镜像内不含大文件）
-
-| 内容 | 宿主机路径 | 容器内路径 | 大小 |
-|---|---|---|---|
-| insightface 模型 | `/home/yfish/trae/code/dataset/insightface` | `/models/insightface` | 927MB |
-| V7 实验数据/cache | `/home/yfish/trae/code/V7大论文逻辑版-预上线` | `/v7` | 20MB+ |
-| faces 演示照片 | `/home/yfish/trae/code/V8系统验证/数据/faces` | `/app/数据/faces` | 43MB |
-| 日志/结果 | `./数据` | `/data`（或 `/app/数据`） | 小 |
-
-依赖清单（`requirements.txt`）：`numpy / gmalg / reedsolo / Pillow /
-opencv-python-headless / onnx / onnxruntime / tqdm / requests / scipy /
-scikit-image`，另 `insightface==1.0.1` 以 `--no-deps` 安装（其 `opencv-python`
-依赖由 headless 替代）。
-
-## 六、与 V8 的关系
-
-- V9 复用 V8 全部密码学/协议实现（core/生物/认证/组网/mcp），未修改。
-- 改动集中在：路径外置（`INSIGHTFACE_ROOT`/`V7_ROOT` 环境变量化）、
-  SM9 客户端受限引擎、RPC 传输层、Docker 编排。

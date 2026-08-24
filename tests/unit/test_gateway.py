@@ -82,7 +82,9 @@ def gw():
     state = {"calls": [], "next": 0}
 
     def fake_forward(addr, req, timeout):
-        state["calls"].append((addr, req.method, req.path))
+        state["calls"].append(
+            (addr, req.method,
+             getattr(req, "raw_path", None) or req.path))
         if req.path == "/api/v1/sessions":
             state["next"] += 1
             sid = f"s-{state['next']}"
@@ -187,3 +189,27 @@ class TestGatewayApp:
         store, app, state = gw
         resp = app.dispatch(_req("GET", "/readyz"))
         assert resp.obj["ok"] and resp.obj["healthy_nodes"] == 2
+
+    def test_get_query_string_routes_owner_and_forwards(self, gw):
+        """带 query 的 GET：路由匹配不被 query 破坏、按 query.session_id 落
+        owner、上游收到完整原始目标（回归：曾因 regex 全串匹配 404）。"""
+        store, app, state = gw
+        sid = app.dispatch(_req("POST", "/api/v1/sessions", {},
+                                {})).obj["session_id"]
+        nid = store.owner_get(sid)
+        before = len(state["calls"])
+        resp = app.dispatch(_req(
+            "GET",
+            f"/api/v1/audit/events?limit=5&session_id={sid}"))
+        expect = "127.0.0.1:9001" if nid == "nA" else "127.0.0.1:9002"
+        assert resp.obj["served_by_addr"] == expect
+        addr, method, target = state["calls"][-1]
+        assert method == "GET" and len(state["calls"]) == before + 1
+        assert target == f"/api/v1/audit/events?limit=5&session_id={sid}"
+
+    def test_request_splits_path_and_query(self):
+        r = _req("GET", "/api/v1/audit/events?limit=5&session_id=s-9")
+        assert r.path == "/api/v1/audit/events"
+        assert r.raw_path == \
+            "/api/v1/audit/events?limit=5&session_id=s-9"
+        assert r.query == {"limit": "5", "session_id": "s-9"}

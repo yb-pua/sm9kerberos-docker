@@ -11,6 +11,7 @@ Gateway 必须与全部 S Node 共享同一 REDIS_URL（节点表/owner 表/令�
 多节点模式下建议同时配置 PostgreSQL（审计与元数据跨节点共享）。
 """
 
+import http.client
 import json
 import os
 import signal
@@ -63,31 +64,43 @@ class Router:
 
 
 def http_forward(addr: str, req, timeout: float):
-    """转发请求到 S Node，返回 (status, payload_dict)。连接失败抛 OSError 系异常。"""
-    url = f"http://{addr}{req.path}"
+    """转发请求到 S Node，返回 (status, payload_dict)。连接失败抛 OSError 系异常。
+
+    connect 与 read 分离超时：同网桥正常节点 connect <10ms，而死容器 IP 会
+    ARP 黑洞使 connect 挂到内核 syn_retries 耗尽（~127s），远超客户端耐心；
+    故 connect 用短超时 GW_CONNECT_TIMEOUT 快速失败，读阶段切换为完整
+    timeout（tools/call 服务端安全锁排队可达数十秒）。
+    """
+    host, _, port_s = addr.rpartition(":")
+    conn = http.client.HTTPConnection(host, int(port_s),
+                                      timeout=cfg.GW_CONNECT_TIMEOUT)
     headers = {h: req.headers.get(h) for h in _HOP_HEADERS
                if req.headers.get(h)}
-    r = urllib.request.Request(url, data=req.body or None,
-                               headers=headers, method=req.method)
     try:
-        with urllib.request.urlopen(r, timeout=timeout) as resp:
-            raw = resp.read()
-            try:
-                payload = json.loads(raw) if raw else {"ok": True}
-            except ValueError:
-                payload = {"ok": False, "error": {
-                    "code": "BAD_GATEWAY", "message": "upstream non-json",
-                    "stage": "gateway", "trace_id":
-                        req.headers.get("x-request-id", ""),
-                    "retryable": True, "details": {}}}
-            return resp.status, payload
-    except urllib.error.HTTPError as e:
+        conn.connect()                    # 短超时：不可达节点快速失败
+        conn.sock.settimeout(timeout)     # 读阶段恢复完整上游超时
+        # 转发原始目标（含 query string），否则上游过滤参数丢失
+        target = getattr(req, "raw_path", "") or req.path
+        conn.request(req.method, target,
+                     body=req.body if req.body is not None else None,
+                     headers=headers)
+        resp = conn.getresponse()
+        raw = resp.read()
+        status = resp.status
+    except urllib.error.HTTPError as e:   # http.client 不抛 HTTPError，保留兜底
         raw = e.read()
-        try:
-            payload = json.loads(raw) if raw else {}
-        except ValueError:
-            payload = {}
-        return e.code, payload
+        status = e.code
+    finally:
+        conn.close()
+    try:
+        payload = json.loads(raw) if raw else {"ok": True}
+    except ValueError:
+        payload = {"ok": False, "error": {
+            "code": "BAD_GATEWAY", "message": "upstream non-json",
+            "stage": "gateway", "trace_id":
+                req.headers.get("x-request-id", ""),
+            "retryable": True, "details": {}}}
+    return status, payload
 
 
 def build_gateway_app(store: BaseStore, forward=http_forward) -> App:
@@ -117,6 +130,9 @@ def build_gateway_app(store: BaseStore, forward=http_forward) -> App:
             sid = store.token_get(req.bearer_token) or ""
         if not sid:
             sid = req.session_id
+        if not sid:
+            # GET 场景会话标识可经 query 传递（如 audit/events?session_id=）
+            sid = (req.query.get("session_id") or "") if req.query else ""
         if not sid and req.method == "POST" and req.body:
             sid = str(req.json().get("session_id") or "")
         return sid

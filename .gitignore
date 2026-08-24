@@ -35,3 +35,4 @@ reference-client/dist/
 # 大体积验证产物（只提交摘要 CSV/JSON/MD）
 artifacts/**/logs/
 artifacts/**/*.log
+artifacts/**/compose_logs.txt.gz

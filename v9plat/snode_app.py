@@ -9,7 +9,8 @@ import time
 from v9plat import config as cfg
 from v9plat.api import App, Request, ok
 from v9plat.errors import (E_CHALLENGE_INVALID, E_INVALID_REQUEST,
-                             E_SESSION_NOT_FOUND, api_error)
+                             E_NOT_AUTHENTICATED, E_SESSION_NOT_FOUND,
+                             api_error)
 from v9plat.metrics import REGISTRY
 from v9plat.runtime import ServerRuntime
 
@@ -36,7 +37,11 @@ def build_snode_app(rt: ServerRuntime) -> App:
     def resolve(req: Request, required: bool = True):
         sid = ""
         if req.bearer_token:
+            # 携带 Bearer 时必须有效——禁止静默回退到裸 session id
             sid = rt.store.token_get(req.bearer_token) or ""
+            if not sid:
+                raise api_error(E_NOT_AUTHENTICATED,
+                                "invalid or expired bearer token")
         if not sid and req.session_id:
             sid = req.session_id
         if not sid:

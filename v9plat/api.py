@@ -13,6 +13,7 @@ import re
 import secrets
 import threading
 import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from v9plat.errors import ApiError, E_INTERNAL_ERROR, E_RATE_LIMITED, \
@@ -23,12 +24,16 @@ from v9plat.sanitize import log
 class Request:
     def __init__(self, method, path, headers, body, client_ip=""):
         self.method = method
-        self.path = path
+        base, _, qs = path.partition("?")
+        self.path = base                  # 仅路径：路由匹配/转发/日志
+        self.raw_path = path              # 原始请求目标（含 query string）
         self.headers = headers            # 大小写不敏感 dict
         self.body = body                  # bytes
         self.client_ip = client_ip
         self.params = {}                  # 路径参数
-        self.query = {}                   # ?k=v
+        self.query = {k: v[-1] for k, v in          # ?k=v（首个同名取最后）
+                      urllib.parse.parse_qs(
+                          qs, keep_blank_values=True).items()}
         self._json = None
         self.request_id = headers.get("x-request-id", "") or \
             f"r-{secrets.token_hex(8)}"

@@ -54,15 +54,39 @@
       refc 页面 200 + 反代 API 通
 - [x] 已知特性记录：simulated 模式 rand_bytes 为全局固定 SEED 确定性派生（V8 设计，
       测试可复现），ticket_id 跨会话可能重复 —— 文档化约束
-- [ ] 提交 `feat: add client sdk and docker deployment`
+- [x] 提交 `feat: add client sdk and docker deployment` → 488f08d
 
-## 阶段 5：测试 / 验证产物 / 文档 / CI ⏳
-- [ ] 集成测试（单S全链 + 3S 多节点 11 条安全场景）
-- [ ] 并发压测脚本（≥100 会话 / ≥1000 次 MCP 调用，1S vs 3S）
-- [ ] artifacts/v9_validation/<ts>/（manifest 等 11 类产物）
-- [ ] docs/ 六篇（README/ARCHITECTURE/API/SECURITY_MODEL/DEPLOYMENT/V10_FRONTEND_GUIDE/V8_TO_V9_MAPPING）
-- [ ] CI workflow
-- [ ] 提交 `test: validate multi-node security platform`
+## 阶段 5：测试 / 验证产物 / 文档 / CI ⏳（代码与脚本全部就绪，待全量验证跑通后提交）
+- [x] tests/integration 集成测试 12 条（单S全链 + 多节点 11 条安全场景，
+      V9_INTEG_KILL=1 触发 owner 宕机）；单 S 实测 8 通过 + 4 skip（多节点场景）
+- [x] test_06/test_10 修复：snode_app.py resolve() Bearer 无效即拒绝需补
+      E_NOT_AUTHENTICATED import（此前 NameError→500，修复后正确 401）
+- [x] tests/load/load_test.py 并发压测（100 会话/1000 调用；phase_A 会话创建/
+      phase_B bootstrap 全链/phase_C MCP tools/call 双票据；p50/p95/p99/QPS +
+      error_kinds 失败分类；--concurrency 6 --timeout 600 现实参数）
+- [x] grant TTL 三层封顶问题定位与配置化修复（第八轮压测 310×409 根因）：
+      授权链 AUTH_TTL(设备授权 ST) → SESSION_CREDENTIAL_TTL(准入凭证,
+      relay.py 原硬编码 now+1800) → min(cred_exp, TICKET_TTL) 封顶 grant；
+      新增 AUTH_TTL / SESSION_CREDENTIAL_TTL 环境变量（config.py，默认 1800
+      不变），runtime 传参 Relay(credential_ttl=)/obtain_authorization(ttl=)；
+      compose/.env.example/run_validation.sh 透传（栈内调大 14400）；
+      冒烟验证：env 调大时 cred/grant exp≈14400s ✓，无 env 默认 1798s ✓
+- [x] scripts/run_validation.sh 全量验证编排（清场防 tag 冲突、EXIT trap 抓取
+      compose 日志 gzip 落盘、TTL 注释说明生效链、产物 manifest sha256）
+- [x] docs/ 七篇（ARCHITECTURE/API/SECURITY_MODEL/DEPLOYMENT/V10_FRONTEND_GUIDE/
+      V8_TO_V9_MAPPING/README 补充）；SECURITY_MODEL 已知限制含性能特征与 TTL 链
+- [x] .github/workflows CI
+- [x] 网关 owner 宕机快速失败：http_forward 改用 http.client 分离 connect
+      短超时(GW_CONNECT_TIMEOUT=5s)/read 完整超时——死容器 IP 在网桥 ARP 黑洞，
+      内核默认 syn_retries 会挂 ~127s；修复后 5s 内返回 503 SESSION_OWNER_UNAVAILABLE
+- [x] query string 404 修复：Request 分离 path/query（regex 原按含 `?` 全串匹配
+      导致一切带 query 的 GET 404）；gateway 转发 raw_path + resolve_sid 支持
+      query.session_id；tests/unit/test_gateway.py 新增 2 条回归用例（54 全绿）
+- [x] run_validation.sh 增加 SKIP_LOAD 开关：默认 1=跑通模式（跳过压测，~8min），
+      0=全量含压测（~1.5h）。压测逻辑已在第十二轮真实跑通（1S/3S pass）
+- [x] **第十四轮跑通验证 EXIT=0**（SKIP_LOAD=1）：构建/单测 50/SDK 通过/
+      集成单S 8+4skip/扩容3S/集成3S 12通过(含 owner 宕机)/产物收集+manifest
+- [x] 提交 `test: validate multi-node security platform`
 
 ## 收尾 ⏳
 - [ ] 最终自审 P0/P1 → 修复 → 全量测试

@@ -25,6 +25,9 @@ tests/
 TASKS.md
 README.md
 
+# 历史包名残留（遮蔽标准库 platform，严禁进入镜像与构建上下文）
+platform/
+
 # Node / SDK 构建产物（由 Docker 构建期生成）
 packages/client-sdk/node_modules/
 packages/client-sdk/dist/
