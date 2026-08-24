@@ -1,4 +1,4 @@
-"""预处理：Min-Max 归一化到 [0,1]（逐特征维度，跨样本统计）。"""
+"""预处理：Min-Max 归一化到 [0,1]（逐特征维度，跨样本统计）+ 符号量化。"""
 
 from typing import Optional, Tuple
 
@@ -11,14 +11,7 @@ def minmax_normalize(embeddings: np.ndarray,
                      minima: Optional[np.ndarray] = None,
                      maxima: Optional[np.ndarray] = None,
                      eps: float = 1e-12) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Min-Max 归一化到 [0,1]。
-
-    参数：
-        embeddings: (n, dim) 或 (dim,) 特征矩阵
-        minima/maxima: 可传入登记时统计的极值（验证侧复用同一变换）
-    返回：
-        (归一化结果, minima, maxima)
-    """
+    """Min-Max 归一化到 [0,1]。"""
     arr = np.asarray(embeddings, dtype=np.float64)
     if arr.ndim == 1:
         arr = arr[None, :]

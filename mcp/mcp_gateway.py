@@ -1,5 +1,5 @@
 """
-MCP 网关（方向三）：跨域转发（场景 C）。验证 ST_net + SM9 授权 + DID 一致性；
+MCP 网关（方向三）：跨域转发。验证 ST_net + DID 一致性；
 转发不读业务载荷（仅按 Cmd 路由），审计以 ticket_id 贯通。
 """
 
@@ -8,8 +8,8 @@ import time
 from typing import Callable, Dict, Optional, Tuple
 
 from core.common import sm3
-from .mcp_protocol import parse_request, result_error
 from core.st_ticket import STService, make_st_replay_cache
+from mcp.mcp_protocol import parse_request, result_error
 
 
 class MCPGateway:
@@ -31,7 +31,7 @@ class MCPGateway:
 
     def admit(self, msg: dict, headers: Dict[str, str],
               expected_net_perm: Optional[dict] = None) -> dict:
-        """网关准入：ST_net 签名/时效/范围/单次 + DID 一致性（链上 agent）。"""
+        """网关准入：ST_net 签名/时效/范围/单次 + DID 一致性。"""
         request = parse_request(msg, headers)
         if request["st_net"] is None:
             return {"ok": False, "error": "missing_st_net"}
@@ -46,7 +46,7 @@ class MCPGateway:
 
     def forward(self, msg: dict, headers: Dict[str, str],
                 expected_net_perm: Optional[dict] = None) -> dict:
-        """验证 ST_net 后转发；载荷不解密（payload_read_bytes 恒 0 为证据）。"""
+        """验证 ST_net 后转发；载荷不解密。"""
         a = self.admit(msg, headers, expected_net_perm)
         if not a["ok"]:
             if self.audit is not None:

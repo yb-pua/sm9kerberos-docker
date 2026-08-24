@@ -56,7 +56,9 @@ def result_ok(req_id: str, result: dict) -> dict:
     return {"jsonrpc": JSONRPC_VERSION, "id": req_id, "result": result}
 
 
-def result_error(req_id: str, code: int, message: str) -> dict:
-    """MCP 错误响应（模拟）。"""
-    return {"jsonrpc": JSONRPC_VERSION, "id": req_id,
-            "error": {"code": code, "message": message}}
+def result_error(req_id: str, code: int, message: str, stage: Optional[str] = None) -> dict:
+    """MCP 错误响应（模拟）。stage 为验证链步骤（st_net/st_data/binding/chain/perm）。"""
+    err = {"code": code, "message": message}
+    if stage:
+        err["stage"] = stage
+    return {"jsonrpc": JSONRPC_VERSION, "id": req_id, "error": err}
