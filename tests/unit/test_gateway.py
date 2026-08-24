@@ -8,10 +8,10 @@ import json
 
 import pytest
 
-from platform.api import Request
-from platform.errors import ApiError
-from platform.gateway_main import Router, build_gateway_app
-from platform.stores import MemoryStore
+from v9plat.api import Request
+from v9plat.errors import ApiError
+from v9plat.gateway_main import Router, build_gateway_app
+from v9plat.stores import MemoryStore
 
 
 def _node(nid, port, health="healthy"):

@@ -28,7 +28,7 @@ class TestFullFlow:
             assert kw not in body
 
     def test_invalid_user_id_rejected(self, runtime):
-        from platform.errors import ApiError
+        from v9plat.errors import ApiError
         with pytest.raises(ApiError) as ei:
             runtime.create_session("../etc/passwd")
         assert ei.value.code == "INVALID_REQUEST"
@@ -112,7 +112,7 @@ class TestIsolation:
         runtime.bootstrap(a)
         ga = runtime.session_info(a)["grant_id"]
         # B 未做任何步骤，不能使用 A 的 grant（B 无 admission）
-        from platform.errors import ApiError
+        from v9plat.errors import ApiError
         with pytest.raises(ApiError) as ei:
             runtime.request_grant(b)
         assert ei.value.code == "ADMISSION_REQUIRED"
@@ -128,7 +128,7 @@ class TestNegative:
                "params": {"name": "system.status", "arguments": {}}}
         ok1 = rt.mcp_handle(sid, dict(msg))
         assert ok1["result"]["meta"]["request_id"] == "r9"
-        from platform.errors import ApiError
+        from v9plat.errors import ApiError
         with pytest.raises(ApiError) as ei:
             rt.mcp_handle(sid, dict(msg))
         assert ei.value.code == "NONCE_REPLAY"
@@ -137,7 +137,7 @@ class TestNegative:
         rt, sid, _ = flow
         rt.mcp_handle(sid, {"jsonrpc": "2.0", "id": "u0",
                             "method": "initialize"})
-        from platform.errors import ApiError
+        from v9plat.errors import ApiError
         with pytest.raises(ApiError) as ei:
             rt.mcp_handle(sid, {
                 "jsonrpc": "2.0", "id": "u1", "method": "tools/call",
@@ -150,7 +150,7 @@ class TestNegative:
                             "method": "initialize"})
         # 收窄 grant 到只允许 system.status
         rt.request_grant(sid, tools=["system.status"])
-        from platform.errors import ApiError
+        from v9plat.errors import ApiError
         with pytest.raises(ApiError) as ei:
             rt.mcp_handle(sid, {
                 "jsonrpc": "2.0", "id": "p1", "method": "tools/call",
@@ -161,14 +161,14 @@ class TestNegative:
         r = runtime.create_session("wp", "wp")
         sid = r["session_id"]
         runtime.enroll(sid)
-        from platform.errors import ApiError
+        from v9plat.errors import ApiError
         with pytest.raises(ApiError) as ei:
             runtime.verify_biometric(sid, wrong_probe=True)
         assert ei.value.code in ("BIO_VERIFY_FAILED",)
 
     def test_verify_without_enroll(self, runtime):
         r = runtime.create_session("ne", "ne")
-        from platform.errors import ApiError
+        from v9plat.errors import ApiError
         with pytest.raises(ApiError) as ei:
             runtime.verify_biometric(r["session_id"])
         assert ei.value.code in ("BIO_VERIFY_FAILED", "BIO_NOT_ENROLLED")
@@ -177,7 +177,7 @@ class TestNegative:
         r = runtime.create_session("nd", "nd")
         runtime.enroll(r["session_id"])
         runtime.verify_biometric(r["session_id"])
-        from platform.errors import ApiError
+        from v9plat.errors import ApiError
         with pytest.raises(ApiError) as ei:
             runtime.request_admission(r["session_id"])
         assert ei.value.code == "NOT_AUTHENTICATED"
@@ -188,7 +188,7 @@ class TestNegative:
         rt.mcp_handle(sid, {"jsonrpc": "2.0", "id": "g0",
                             "method": "initialize"})
         rt.revoke_grant(sid, gid)
-        from platform.errors import ApiError
+        from v9plat.errors import ApiError
         with pytest.raises(ApiError) as ei:
             rt.mcp_handle(sid, {"jsonrpc": "2.0", "id": "g1",
                                 "method": "tools/list"})
@@ -200,7 +200,7 @@ class TestNegative:
         runtime.bootstrap(sid)
         rt_out = runtime.logout(sid)
         assert rt_out["state"] == "CLOSED"
-        from platform.errors import ApiError
+        from v9plat.errors import ApiError
         with pytest.raises(ApiError) as ei:
             runtime.session_info(sid)
         assert ei.value.code == "SESSION_NOT_FOUND"

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V9 Reference Client</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>V9 Reference Client</h1>
+    <span class="sub">仅通过 Client SDK 调用 · 不含任何安全核心</span>
+  </div>
+  <div class="conn">
+    <label>Gateway Base URL
+      <input id="gw-base" placeholder="留空=同源(经反代)，或 http://localhost:8000">
+    </label>
+    <button id="gw-apply">应用</button>
+    <span id="conn-state" class="pill">未连接</span>
+  </div>
+  <div class="who">
+    <label>会话槽位
+      <select id="slot">
+        <option value="A">A</option>
+        <option value="B">B</option>
+      </select>
+    </label>
+    <span class="kv">owner: <b id="hdr-owner">-</b></span>
+    <span class="kv">trace: <b id="hdr-trace">-</b></span>
+  </div>
+</header>
+
+<nav>
+  <button data-tab="system" class="on">系统</button>
+  <button data-tab="bootstrap">Bootstrap</button>
+  <button data-tab="steps">分步调试</button>
+  <button data-tab="mcp">MCP</button>
+  <button data-tab="audit">审计</button>
+</nav>
+
+<main>
+  <!-- ================= 系统 ================= -->
+  <section id="tab-system" class="tab on">
+    <p class="hint">健康、拓扑与节点状态（只读，不需要认证）。</p>
+    <div class="btnrow">
+      <button data-sys="healthz">GET /healthz</button>
+      <button data-sys="readyz">GET /readyz</button>
+      <button data-sys="capabilities">capabilities</button>
+      <button data-sys="topology">topology</button>
+      <button data-sys="nodes">nodes</button>
+      <button data-sys="metrics-summary">metrics-summary</button>
+    </div>
+    <pre id="sys-out" class="out">点击上方按钮查看结果。</pre>
+  </section>
+
+  <!-- ================= Bootstrap ================= -->
+  <section id="tab-bootstrap" class="tab">
+    <p class="hint">
+      一键编排：生物门控 → user_did → agent_did → ST 准入 → Session Credential → MCP grant。
+      会话槽位 A/B 使用相互隔离的存储（同一浏览器不同标签页天然隔离），用于演示多会话互不干扰。
+    </p>
+    <fieldset>
+      <legend>生物输入模式</legend>
+      <label><input type="radio" name="bio-mode" value="fixture" checked>
+        simulated（fixture subject）</label>
+      <input id="fixture-id" value="subject-001" size="16">
+      <br>
+      <label><input type="radio" name="bio-mode" value="image">
+        image（上传 1~5 张图片；若后端未启用真实适配器将报错）</label>
+      <input id="img-input" type="file" accept="image/*" multiple disabled>
+    </fieldset>
+    <div class="btnrow">
+      <button id="btn-bootstrap" class="primary">一键 Bootstrap</button>
+      <button id="btn-logout">Logout（清除本槽位会话）</button>
+    </div>
+    <pre id="boot-out" class="out">尚未执行。</pre>
+    <h3>会话摘要</h3>
+    <table id="boot-summary" class="grid"></table>
+  </section>
+
+  <!-- ================= 分步调试 ================= -->
+  <section id="tab-steps" class="tab">
+    <p class="hint">论文演示/调试用的底层分步 API；每一步独立调用，可观察中间产物（均为非敏感摘要）。</p>
+    <div class="btnrow" id="step-btns">
+      <button data-step="createSession">1 createSession</button>
+      <button data-step="enrollBiometric">2 enrollBiometric</button>
+      <button data-step="verifyBiometric">3 verifyBiometric</button>
+      <button data-step="registerDevice">4 registerDevice</button>
+      <button data-step="requestNetworkAdmission">5 networkAdmission</button>
+      <button data-step="requestMcpGrant">6 mcpGrant</button>
+      <button id="step-clear">清空日志</button>
+    </div>
+    <pre id="step-log" class="out">// 分步执行日志</pre>
+  </section>
+
+  <!-- ================= MCP ================= -->
+  <section id="tab-mcp" class="tab">
+    <p class="hint">统一 MCP JSON-RPC 入口（POST /mcp/v1）。tools/list 仅列出 grant 允许的工具；tools/call 票据单次使用，SDK 永不自动重试。</p>
+    <div class="btnrow">
+      <button id="mcp-init">initialize + tools/list</button>
+    </div>
+    <ul id="mcp-tools" class="chips"></ul>
+    <div class="formrow">
+      <label>Tool <input id="mcp-tool" size="20" placeholder="protected.echo"></label>
+      <label>Arguments (JSON)<textarea id="mcp-args" rows="3">{}</textarea></label>
+      <button id="mcp-call" class="primary">tools/call</button>
+    </div>
+    <pre id="mcp-out" class="out">尚未调用。</pre>
+  </section>
+
+  <!-- ================= 审计 ================= -->
+  <section id="tab-audit" class="tab">
+    <p class="hint">审计链按票据查询（SM3 哈希链）；events 支持按 session_id 过滤汇总。</p>
+    <div class="formrow">
+      <label>Ticket ID（留空=最近一张）<input id="audit-ticket" size="24" placeholder=""></label>
+      <button id="audit-chain">查询审计链</button>
+    </div>
+    <div class="formrow">
+      <label>Session ID<input id="audit-session" size="24" placeholder="留空=全部"></label>
+      <label>Limit<input id="audit-limit" size="4" value="50"></label>
+      <button id="audit-events">查询事件</button>
+    </div>
+    <pre id="audit-out" class="out">尚未查询。</pre>
+  </section>
+</main>
+
+<footer>
+  <span>V9 工程验证参考客户端 · 全部安全计算在 S Node 服务端完成 · 本页不保存任何敏感密钥材料</span>
+</footer>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

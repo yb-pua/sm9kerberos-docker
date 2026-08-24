@@ -1,6 +1,6 @@
 numpy>=1.24
 gmalg>=1.1.0
-reedsolo>=2.0
+reedsolo>=1.7
 Pillow>=10.0
 opencv-python-headless>=4.8
 onnx>=1.16

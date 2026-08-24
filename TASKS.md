@@ -32,11 +32,28 @@
 - [x] tests/unit/test_gateway.py（16 个路由语义测试）；48 测试全绿
 - [x] 提交 `feat: add gateway routing and multi-server runtime`
 
-## 阶段 4：Client SDK / Reference Client / Docker ⏳
-- [ ] packages/client-sdk（Transport/SessionStorage/DeviceAdapter/BiometricInputAdapter）
-- [ ] Reference Web Client（纯 SDK 调用，禁导入安全核心）
-- [ ] Dockerfile 重写（gateway/s-node/reference-client）+ Compose 单S/多S + healthcheck
-- [ ] .env.example / secrets 挂载方式
+## 阶段 4：Client SDK / Reference Client / Docker ✅
+- [x] packages/client-sdk（零运行时依赖；FetchTransport/SessionStorage/DeviceAdapter/
+      BiometricInputAdapter 四接口注入 + V9Client + SdkError 结构化错误；
+      重试规则：GET 可重试、POST 仅 Idempotency-Key 可重试、tools/call 永不自动重试）
+- [x] SDK 测试 8/8 全绿（node:test，可编程 fake fetch，覆盖存储/引导/MCP 序列/
+      NONCE_REPLAY/重试三规则/超时中止/会话过期清态）
+- [x] Reference Web Client（五页签单页；仅 import SDK，禁导入安全核心；
+      双槽位 per-tab 会话隔离、fixture/image 双生物模式、脱敏渲染）
+- [x] reference-client nginx 同源反代（/api /mcp /healthz → gateway:8000，消除跨域）+ CORS 支持
+- [x] Dockerfile（python:3.12-slim 单镜像多角色，非 root uid 10001，最小运行时面
+      requirements-runtime.txt）；reference-client/Dockerfile（node:22 编译 SDK dist → nginx:1.27）
+- [x] docker-compose.yml：redis/postgres healthy 门控；s-node 无 container_name 可
+      --scale s-node=3、expose 9100 仅内网、NODE_ADVERTISE_HOST 空则自动探测容器 IP；
+      gateway/refc 唯一宿主端口；healthcheck；logging 滚动；monitoring profile（prom+grafana DNS SD）
+- [x] .env.example / .dockerignore
+- [x] stdlib 冲突修复：包 platform/ 重命名 v9plat/（python -m platform.* 会遮蔽标准库导致崩溃）
+- [x] reedsolo 钉 >=1.7（2.x 全 yanked beta）
+- [x] 容器冒烟：单 S readyz healthy_nodes=1 → sessions/bootstrap/MCP init+list+call/
+      audit chain.intact=true；--scale s-node=3 三节点 healthy、RR 分配 + owner 粘滞路由通过；
+      refc 页面 200 + 反代 API 通
+- [x] 已知特性记录：simulated 模式 rand_bytes 为全局固定 SEED 确定性派生（V8 设计，
+      测试可复现），ticket_id 跨会话可能重复 —— 文档化约束
 - [ ] 提交 `feat: add client sdk and docker deployment`
 
 ## 阶段 5：测试 / 验证产物 / 文档 / CI ⏳

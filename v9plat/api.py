@@ -15,9 +15,9 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from platform.errors import ApiError, E_INTERNAL_ERROR, E_RATE_LIMITED, \
+from v9plat.errors import ApiError, E_INTERNAL_ERROR, E_RATE_LIMITED, \
     api_error
-from platform.sanitize import log
+from v9plat.sanitize import log
 
 
 class Request:
@@ -157,6 +157,14 @@ def make_handler(app: App):
             self.send_header("Content-Length", str(len(data)))
             self.send_header("X-Request-ID", req.request_id)
             self.send_header("X-Trace-ID", req.trace_id)
+            # CORS：允许 V10 各终端 Web 前端跨端口直连（仅开发便利，
+            # 生产建议经 Gateway/反向代理同源部署）
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Headers",
+                             "Content-Type, Authorization, X-Session-ID, "
+                             "X-Request-ID, X-Trace-ID, Idempotency-Key")
+            self.send_header("Access-Control-Expose-Headers",
+                             "X-Request-ID, X-Trace-ID, X-Error-Code")
             if ctype.startswith("application/json") and \
                     isinstance(payload, dict) and \
                     payload.get("ok") is False and \
@@ -169,6 +177,17 @@ def make_handler(app: App):
 
         do_GET = do_POST = do_PUT = do_DELETE = _do
 
+        def do_OPTIONS(self):              # CORS 预检
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers",
+                             "Content-Type, Authorization, X-Session-ID, "
+                             "X-Request-ID, X-Trace-ID, Idempotency-Key")
+            self.send_header("Access-Control-Max-Age", "86400")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
     return Handler
 
 
@@ -178,7 +197,7 @@ _HTTP_METRICS = {"gw": None}
 
 def REG_ADD(app_name, path, status, elapsed_s):
     try:
-        from platform.metrics import REGISTRY
+        from v9plat.metrics import REGISTRY
         lbl = {"app": app_name, "path": path,
                "code": str(status)[0] + "xx"}
         REGISTRY.counter("v9_http_requests_total",

@@ -1,49 +1,159 @@
-# V9 系统验证 · Docker Compose
-# 三服务：server（KGC/认证/MCP 服务端）· client（CS 客户端全流程）· web（前端演示）
+# V9 容器化平台 · Docker Compose
 #
-# 数据/模型一律挂载卷，镜像内不含大文件：
-#   - insightface 模型  → /models/insightface
-#   - V7 实验数据/cache → /v7
-#   - faces 演示照片    → /app/数据/faces
-#   - 日志/结果         → ./数据
+# 默认（单 S）：
+#   docker compose up -d --build
+# 多 S 扩容（3 个同构 S Node，无固定 container_name，可任意 scale）：
+#   docker compose up -d --build --scale s-node=3
+# 可选监控：
+#   docker compose --profile monitoring up -d prometheus grafana
+#
+# 端口暴露原则：仅 gateway 与 reference-client 暴露宿主机端口；
+# s-node 仅在内部网络 expose，由 Gateway 按 owner routing 转发。
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 services:
-  server:
-    build: .
-    image: v9-system
-    command: ["python", "-B", "run_server.py"]
-    environment:
-      DATA_DIR: /data
-      HOST: 0.0.0.0
-      PORT: "9100"
-    ports:
-      - "9100:9100"
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
     volumes:
-      - ./数据:/data
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+    logging: *default-logging
 
-  client:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-v9}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-v9_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-v9}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-v9} -d ${POSTGRES_DB:-v9}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [internal]
+    logging: *default-logging
+
+  s-node:
+    # 注意：故意不设置 container_name，以支持 --scale s-node=N
     build: .
-    image: v9-system
-    command: ["python", "-B", "run_client.py"]
+    image: v9-platform
+    command: ["python", "-B", "-m", "v9plat.snode_main"]
+    restart: unless-stopped
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      PG_DSN: postgresql://${POSTGRES_USER:-v9}:${POSTGRES_PASSWORD:-v9_dev_only}@postgres:5432/${POSTGRES_DB:-v9}
+      DATA_DIR: /data
+      BIOMETRIC_MODE: ${BIOMETRIC_MODE:-simulated}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-200}
+      # 对外广播地址：容器 hostname 在 Docker 内部网络可被 Gateway 解析
+      NODE_ADVERTISE_HOST: ""
+    expose:
+      - "9100"
     depends_on:
-      - server
-    environment:
-      SERVER_URL: http://server:9100
-      DATA_DIR: /data
-    volumes:
-      - ./数据:/data
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request as u; u.urlopen('http://127.0.0.1:9100/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+      start_period: 20s
+    networks: [internal]
+    logging: *default-logging
 
-  web:
+  gateway:
+    image: v9-platform
     build: .
-    image: v9-system
-    command: ["python", "-B", "web_server.py"]
-    ports:
-      - "8765:8765"
+    command: ["python", "-B", "-m", "v9plat.gateway_main"]
+    restart: unless-stopped
     environment:
-      INSIGHTFACE_ROOT: /models/insightface
-      V7_ROOT: /v7
+      REDIS_URL: redis://redis:6379/0
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      GW_PORT: "8000"
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-200}
+    ports:
+      - "${GW_PORT:-8000}:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+      start_period: 10s
+    networks: [internal]
+    logging: *default-logging
+
+  reference-client:
+    # SDK dist 由构建期编译（dist 不进 git），context 必须是仓库根
+    build:
+      context: .
+      dockerfile: reference-client/Dockerfile
+    image: v9-reference-client
+    restart: unless-stopped
+    ports:
+      - "${REFC_PORT:-8080}:8080"
+    depends_on:
+      gateway:
+        condition: service_started
+    networks: [internal]
+    logging: *default-logging
+
+  # ---------------- 可选监控（profile: monitoring） ----------------
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    profiles: ["monitoring"]
+    restart: unless-stopped
     volumes:
-      - ./数据:/app/数据
-      - /home/yfish/trae/code/dataset/insightface:/models/insightface
-      - /home/yfish/trae/code/V7大论文逻辑版-预上线:/v7
-      - /home/yfish/trae/code/V8系统验证/数据/faces:/app/数据/faces
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-data:/prometheus
+    ports:
+      - "${PROM_PORT:-9090}:9090"
+    networks: [internal]
+    logging: *default-logging
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin_dev_only}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./deploy/grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    networks: [internal]
+    logging: *default-logging
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  redis-data:
+  pg-data:
+  prom-data:
+  grafana-data:

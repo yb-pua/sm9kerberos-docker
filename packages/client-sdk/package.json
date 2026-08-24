@@ -1,0 +1,23 @@
+{
+  "name": "@v9/client-sdk",
+  "version": "1.0.0",
+  "description": "V9 security platform client SDK for V10 multi-terminal frontends (web / miniprogram / desktop / CLI). Zero runtime dependencies.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test tests/*.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  },
+  "license": "MIT"
+}

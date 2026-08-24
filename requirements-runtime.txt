@@ -1,0 +1,9 @@
+# V9 服务端运行时最小依赖（Docker 镜像内使用）。
+# simulated 模式无需 opencv/onnxruntime/insightface；
+# image 模式为可选能力，启用方式见 docs/DEPLOYMENT.md。
+numpy>=1.24
+gmalg>=1.1.0
+reedsolo>=1.7
+Pillow>=10.0
+redis>=5.0
+psycopg2-binary>=2.9

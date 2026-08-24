@@ -27,6 +27,11 @@ secrets/
 # Docker 构建产物
 .DS_Store
 
+# Node / SDK
+node_modules/
+packages/client-sdk/dist/
+reference-client/dist/
+
 # 大体积验证产物（只提交摘要 CSV/JSON/MD）
 artifacts/**/logs/
 artifacts/**/*.log

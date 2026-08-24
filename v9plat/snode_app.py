@@ -6,12 +6,12 @@ S Node 仅在内部网络暴露，公网入口是 Gateway。
 
 import time
 
-from platform import config as cfg
-from platform.api import App, Request, ok
-from platform.errors import (E_CHALLENGE_INVALID, E_INVALID_REQUEST,
+from v9plat import config as cfg
+from v9plat.api import App, Request, ok
+from v9plat.errors import (E_CHALLENGE_INVALID, E_INVALID_REQUEST,
                              E_SESSION_NOT_FOUND, api_error)
-from platform.metrics import REGISTRY
-from platform.runtime import ServerRuntime
+from v9plat.metrics import REGISTRY
+from v9plat.runtime import ServerRuntime
 
 
 def _images_from(body: dict) -> list:
@@ -78,7 +78,7 @@ def build_snode_app(rt: ServerRuntime) -> App:
 
     @app.get("/metrics")
     def metrics(req):
-        from platform.api import TextResponse
+        from v9plat.api import TextResponse
         return TextResponse(REGISTRY.render())
 
     @app.get("/api/v1/system/capabilities")

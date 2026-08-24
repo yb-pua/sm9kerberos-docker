@@ -1,4 +1,4 @@
-"""S Node 进程入口：python -m platform.snode_main
+"""S Node 进程入口：python -m v9plat.snode_main
 
 环境变量见 platform/config.py（NODE_ID/NODE_PORT/REDIS_URL/PG_DSN/
 BIOMETRIC_MODE/DATA_DIR 等）。
@@ -9,11 +9,11 @@ import signal
 import socket
 import sys
 
-from platform import config as cfg
-from platform.api import serve
-from platform.db import open_db
-from platform.sanitize import setup_logging
-from platform.stores import MemoryStore, RedisStore, open_store
+from v9plat import config as cfg
+from v9plat.api import serve
+from v9plat.db import open_db
+from v9plat.sanitize import setup_logging
+from v9plat.stores import MemoryStore, RedisStore, open_store
 
 
 def main() -> int:
@@ -25,16 +25,17 @@ def main() -> int:
     store = open_store(cfg.REDIS_URL)
     db = open_db(cfg.PG_DSN, fallback_dir=data_dir)
 
-    from platform.runtime import ServerRuntime
+    from v9plat.runtime import ServerRuntime
     rt = ServerRuntime(node_id=node_id, store=store, db=db,
                        biometric_mode=os.environ.get("BIOMETRIC_MODE",
                                                      "simulated"))
 
     # 节点注册 + 心跳线程
     stop_flag = {"stop": False}
-    # 对外广播的可达地址：容器内用 hostname（Docker DNS 可解析），本机调试可覆盖
+    # 对外广播的可达地址：容器内取本机 IP（同网络直连，无 DNS 依赖），
+    # 本机调试可用 NODE_ADVERTISE_HOST=127.0.0.1 覆盖
     advertise = (os.environ.get("NODE_ADVERTISE_HOST")
-                 or socket.gethostname())
+                 or socket.gethostbyname(socket.gethostname()))
 
     def heartbeat():
         import time
@@ -61,11 +62,11 @@ def main() -> int:
     import threading
     threading.Thread(target=heartbeat, daemon=True).start()
 
-    from platform.snode_app import build_snode_app
+    from v9plat.snode_app import build_snode_app
     app = build_snode_app(rt)
 
-    from platform.api import TextResponse
-    from platform.openapi import DOCS_HTML, OPENAPI_SPEC
+    from v9plat.api import TextResponse
+    from v9plat.openapi import DOCS_HTML, OPENAPI_SPEC
 
     def _serve_openapi(_req):
         return OPENAPI_SPEC

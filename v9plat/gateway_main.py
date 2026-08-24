@@ -1,4 +1,4 @@
-"""Gateway 进程入口：python -m platform.gateway_main
+"""Gateway 进程入口：python -m v9plat.gateway_main
 
 唯一公网业务入口：
 - 新会话请求按 round-robin 分配到健康 S Node；
@@ -19,13 +19,13 @@ import threading
 import urllib.error
 import urllib.request
 
-from platform import config as cfg
-from platform.api import App, Response, TextResponse, ok, serve
-from platform.errors import (E_NODE_UNAVAILABLE,
+from v9plat import config as cfg
+from v9plat.api import App, Response, TextResponse, ok, serve
+from v9plat.errors import (E_NODE_UNAVAILABLE,
                              E_SESSION_OWNER_UNAVAILABLE, api_error)
-from platform.metrics import REGISTRY
-from platform.sanitize import setup_logging
-from platform.stores import BaseStore, open_store
+from v9plat.metrics import REGISTRY
+from v9plat.sanitize import setup_logging
+from v9plat.stores import BaseStore, open_store
 
 # 透传到上游的请求头（trace/会话/幂等贯通）
 _HOP_HEADERS = ("content-type", "authorization", "x-session-id",
@@ -150,12 +150,12 @@ def build_gateway_app(store: BaseStore, forward=http_forward) -> App:
 
     @app.get("/openapi.json")
     def openapi(req):
-        from platform.openapi import OPENAPI_SPEC
+        from v9plat.openapi import OPENAPI_SPEC
         return OPENAPI_SPEC
 
     @app.get("/docs")
     def docs(req):
-        from platform.openapi import DOCS_HTML
+        from v9plat.openapi import DOCS_HTML
         return TextResponse(DOCS_HTML, content_type="text/html")
 
     # ---- 系统聚合（直接读共享存储） ---------------------------------------

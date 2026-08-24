@@ -1,12 +1,41 @@
 .git
 .gitignore
-数据/logs/
-数据/faces/
-数据/*.xlsx
+.dockerignore
+.env
+.env.example
+secrets/
+
+# Python 本地产物
 __pycache__/
 **/__pycache__/
 *.pyc
+.pytest_cache/
+.venv/
+*.db
 *.log
-Dockerfile
-docker-compose.yml
+
+# V8 遗留参考目录（不进镜像）
+client/
+server/
+数据/
+生物/*.csv
+docs/
+artifacts/
+tests/
+TASKS.md
 README.md
+
+# Node / SDK 构建产物（由 Docker 构建期生成）
+packages/client-sdk/node_modules/
+packages/client-sdk/dist/
+reference-client/node_modules/
+
+# 大文件与模型缓存
+*.npy
+*.onnx
+models/
+cache/
+deploy/
+docker-compose.yml
+Dockerfile
+reference-client/Dockerfile

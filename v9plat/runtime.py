@@ -33,10 +33,10 @@ from 组网.device import Device
 from 组网.relay import Relay
 from 生物.simulated_bio_tee import SimulatedBioTEE
 
-from platform import config as cfg
-from platform.bio_adapter import (BiometricAdapter, BiometricModeError,
+from v9plat import config as cfg
+from v9plat.bio_adapter import (BiometricAdapter, BiometricModeError,
                                   subject_seed, synthetic_embeddings)
-from platform.errors import (ApiError, E_ADMISSION_REQUIRED, E_BIO_BLOCKED,
+from v9plat.errors import (ApiError, E_ADMISSION_REQUIRED, E_BIO_BLOCKED,
                              E_BIO_NOT_ENROLLED, E_BIO_PROBE_REQUIRED,
                              E_BIO_VERIFY_FAILED, E_BIOMETRIC_MODE_UNAVAILABLE,
                              E_GRANT_REQUIRED, E_GRANT_REVOKED,
@@ -44,9 +44,9 @@ from platform.errors import (ApiError, E_ADMISSION_REQUIRED, E_BIO_BLOCKED,
                              E_NONCE_REPLAY, E_NOT_AUTHENTICATED,
                              E_SESSION_NOT_FOUND, E_TOOL_NOT_PERMITTED,
                              E_TOOL_UNKNOWN, MCP_ERR_TO_ERROR, api_error)
-from platform.metrics import REGISTRY
-from platform.stores import BaseStore, MemoryStore
-from platform.tools_registry import build_default_registry
+from v9plat.metrics import REGISTRY
+from v9plat.stores import BaseStore, MemoryStore
+from v9plat.tools_registry import build_default_registry
 
 # 会话状态机（沿用 V8 口径的公开子集）
 ST_NEW = "NEW"
