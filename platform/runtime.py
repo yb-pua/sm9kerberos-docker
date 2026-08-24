@@ -214,6 +214,7 @@ class ServerRuntime:
             return scope
         self.db.audit_append(scope=scope, event_type=event_type, result=result,
                              ticket_id=ticket_id,
+                             trace_id=s.trace_id if s else "",
                              session_id=s.session_id if s else "",
                              node_id=self.node_id, detail=detail or {})
         return scope
