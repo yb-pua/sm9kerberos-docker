@@ -32,10 +32,15 @@ def main() -> int:
 
     # 节点注册 + 心跳线程
     stop_flag = {"stop": False}
+    # 对外广播的可达地址：容器内用 hostname（Docker DNS 可解析），本机调试可覆盖
+    advertise = (os.environ.get("NODE_ADVERTISE_HOST")
+                 or socket.gethostname())
 
     def heartbeat():
         import time
-        info = {"hostname": socket.gethostname(),
+        info = {"node_id": node_id,
+                "hostname": socket.gethostname(),
+                "addr": f"{advertise}:{cfg.NODE_PORT}",
                 "capabilities": ["sm9", "bio-tee", "kdc", "relay", "mcp"],
                 "started_at": rt.started_at,
                 "health": "healthy", "biometric_mode": rt.bio.mode}
@@ -45,7 +50,9 @@ def main() -> int:
             extra["active_sessions"] = sum(
                 1 for s in rt.sessions.values() if s.state != "CLOSED")
             try:
-                extra["metrics"] = rt.metrics_snapshot()
+                snap = rt.metrics_snapshot()
+                extra["metrics"] = snap
+                store.metrics_push(node_id, snap, cfg.HEARTBEAT_TTL * 3)
             except Exception:
                 pass
             store.node_heartbeat(node_id, extra, cfg.HEARTBEAT_TTL)

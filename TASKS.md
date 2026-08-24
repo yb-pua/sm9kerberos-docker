@@ -10,23 +10,27 @@
 - [x] platform/bio_adapter.py（simulated + image 双模式生物适配层）
 - [x] platform/tools_registry.py（MCP 工具注册表 + 3 内置工具）
 - [x] platform/runtime.py（进程级共享 ServerRuntime，多会话隔离）
-- [x] tests/unit 基础测试（32 个：全流程/隔离/负向/存储/脱敏/审计链）
+- [x] tests/unit 基础测试（全流程/隔离/负向/存储/脱敏/审计链）
 - [x] pytest 全部通过；TASKS.md / pytest.ini / .gitignore
-- [ ] 提交 `feat: establish shared server runtime from v8 security core`
+- [x] 提交 `feat: establish shared server runtime from v8 security core` → cae7e1d
 
-## 阶段 2：统一接口层 ⏳
-- [ ] HTTP 层 /api/v1（system/auth/biometric/devices/network/mcp/audit/flows）
-- [ ] MCP 入口 POST /mcp/v1（JSON-RPC 2.0）
-- [ ] OpenAPI 文档 + Swagger 入口
-- [ ] 统一错误格式 / X-Request-ID / Idempotency-Key / trace_id 贯通
-- [ ] Gateway 进程骨架（snode 注册、owner routing、RR 选择）
-- [ ] 提交 `feat: expose versioned platform and mcp interfaces`
+## 阶段 2：统一接口层 ✅
+- [x] HTTP 层 /api/v1（system/auth/biometric/devices/network/mcp/audit/flows）
+- [x] MCP 入口 POST /mcp/v1（JSON-RPC 2.0）
+- [x] OpenAPI 文档 + Swagger 入口
+- [x] 统一错误格式 / X-Request-ID / Idempotency-Key / trace_id 贯通
+- [x] 真机冒烟：bootstrap 全链 / MCP initialize+list+call / 重放拒绝 / 审计链 intact
+- [x] 提交 `feat: expose versioned platform and mcp interfaces` → 3b2a9b7
 
-## 阶段 3：Redis/PostgreSQL 与多 S 扩容 ⏳
-- [ ] RedisStore（owner routing/challenge/nonce/rate/idem/token/nodes）
-- [ ] PostgreSQL Database 接入（PG_DSN）
-- [ ] 多会话隔离验证 + owner 不可用语义 SESSION_OWNER_UNAVAILABLE
-- [ ] 提交 `feat: add gateway routing and multi-server runtime`
+## 阶段 3：Redis/PostgreSQL 与多 S 扩容 ✅
+- [x] RedisStore 接入验证（owner routing/challenge GETDEL/nonce SETNX/rate/idem/token/nodes/metrics）
+- [x] PostgreSQL Database 接入（PG_DSN；多节点模式强制要求，SQLite 仅单节点回退）
+- [x] platform/gateway_main.py：Router(RR+owner) / 转发透传头 / system 聚合
+- [x] S Node 心跳广播 addr + metrics_push；SESSION_OWNER_UNAVAILABLE 语义
+- [x] 多进程冒烟：Redis + nodeA/nodeB + Gateway —— RR 分配、粘滞路由、
+      owner 死亡→明确报错不迁移、新会话避障、MCP/审计贯通
+- [x] tests/unit/test_gateway.py（16 个路由语义测试）；48 测试全绿
+- [x] 提交 `feat: add gateway routing and multi-server runtime`
 
 ## 阶段 4：Client SDK / Reference Client / Docker ⏳
 - [ ] packages/client-sdk（Transport/SessionStorage/DeviceAdapter/BiometricInputAdapter）
