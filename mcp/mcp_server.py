@@ -56,23 +56,24 @@ class MCPServer:
         user_did = extra.get("user_did")
         if st_net.get("agent_did", st_net.get("principal")) != agent_did:
             return "did_mismatch"
-        if st_data.get("agent_did", st_data.get("principal")) != agent_did:
-            return "did_mismatch"
         if st_net.get("user_did", "") != user_did:
             return "user_device_mismatch"
-        if st_data.get("user_did", "") != user_did:
-            return "user_device_mismatch"
-        if st_net.get("pair_id", "") != st_data.get("pair_id", ""):
-            return "pair_mismatch"
-        if st_net.get("parent_ticket_id", "") != st_data.get("parent_ticket_id", ""):
-            return "parent_ticket_mismatch"
+        if st_data is not None:
+            if st_data.get("agent_did", st_data.get("principal")) != agent_did:
+                return "did_mismatch"
+            if st_data.get("user_did", "") != user_did:
+                return "user_device_mismatch"
+            if st_net.get("pair_id", "") != st_data.get("pair_id", ""):
+                return "pair_mismatch"
+            if st_net.get("parent_ticket_id", "") != st_data.get("parent_ticket_id", ""):
+                return "parent_ticket_mismatch"
         if self.kdc is not None:
             owner = self.kdc.owner_of(agent_did)
             if owner != user_did:
                 return "binding_rejected"
         return None
 
-    def verify_four_steps(self, request: dict,
+    def verify_four_steps(self, request: dict, expected_policy: dict,
                           expected_net_perm: Optional[dict] = None,
                           require_chain: bool = True) -> dict:
         """四步验证单测接口。request 为 parse_request 结构。"""
@@ -90,7 +91,27 @@ class MCPServer:
             return {"ok": False, "stage": "st_net", "ms": stages,
                     "error": r_net["error"]}
         t0 = time.perf_counter()
-        if self.verify_st_data:
+        if not isinstance(expected_policy, dict):
+            return {"ok": False, "stage": "perm", "ms": stages,
+                    "error": "trusted_policy_required"}
+        trusted_level = str(expected_policy.get("data_level", "")).lower()
+        if trusted_level not in ("general", "important", "core"):
+            return {"ok": False, "stage": "perm", "ms": stages,
+                    "error": "trusted_policy_required"}
+        trusted_claims = expected_policy.get("claims")
+        if not isinstance(trusted_claims, dict):
+            return {"ok": False, "stage": "perm", "ms": stages,
+                    "error": "trusted_policy_required"}
+        cmd = request.get("extra", {}).get("cmd", {})
+        if str(cmd.get("data_level", "")).lower() != trusted_level:
+            return {"ok": False, "stage": "perm", "ms": stages,
+                    "error": "data_level_mismatch"}
+        require_data_ticket = trusted_level in ("important", "core")
+        if require_data_ticket and request.get("st_data") is None:
+            return {"ok": False, "stage": "st_data", "ms": stages,
+                    "error": "data_ticket_required"}
+
+        if self.verify_st_data and request.get("st_data") is not None:
             r_data = self.st.verify_st(request["st_data"], self.service,
                                        st_kind="data",
                                        replay_cache=self.replay_data,
@@ -99,7 +120,7 @@ class MCPServer:
             if not r_data["ok"]:
                 return {"ok": False, "stage": "st_data", "ms": stages,
                         "error": r_data["error"]}
-        else:
+        elif request.get("st_data") is not None:
             # 消融：跳过 ST_data 的签名/时效/重放验证
             stages["st_data"] = (time.perf_counter() - t0) * 1000.0
             r_data = {"ok": True, "claims": {
@@ -111,6 +132,13 @@ class MCPServer:
                 "issued_time": float(request["st_data"].get("issued_time", 0)),
                 "validity": 0.0,
             }}
+        else:
+            stages["st_data"] = 0.0
+            r_data = {"ok": True, "claims": {
+                "client_did": request["st_net"].get("principal"),
+                "ticket_id": "", "service_id": self.service,
+                "st_kind": "none", "perm": trusted_claims,
+                "issued_time": 0.0, "validity": 0.0}}
 
         # ①.5 跨字段绑定（双票 + 请求 + 绑定表）
         extra = request["extra"]
@@ -134,7 +162,7 @@ class MCPServer:
                     "error": "signature_chain_invalid"}
         t0 = time.perf_counter()
         st_net_id = request["st_net"].get("ticket_id", "")
-        st_data_id = request["st_data"].get("ticket_id", "")
+        st_data_id = (request.get("st_data") or {}).get("ticket_id", "")
         agent_did = extra["agent_did"]
         user_did = extra["user_did"]
         m1 = sm3(cmd_b + int(ts).to_bytes(8, "big") + req_id.encode()
@@ -158,8 +186,10 @@ class MCPServer:
         t0 = time.perf_counter()
         tool = cmd.get("tool")
         action = cmd.get("action", "read")
-        allowed = self.checker.match(action, tool,
-                                     st_data=request["st_data"])
+        allowed = self.checker.match(
+            action, tool,
+            claims=trusted_claims if request.get("st_data") is None else None,
+            st_data=request.get("st_data"))
         stages["perm"] = (time.perf_counter() - t0) * 1000.0
         if not allowed:
             return {"ok": False, "stage": "perm", "ms": stages,
@@ -169,18 +199,21 @@ class MCPServer:
 
     # ------------------------------------------------------------------
     def handle_call(self, msg: dict, headers: Dict[str, str],
+                    expected_policy: dict,
                     expected_net_perm: Optional[dict] = None) -> dict:
         """MCP 服务端入口：解析 → 四步验证 → 执行工具（模拟）→ 审计。"""
         request = parse_request(msg, headers)
-        if request["st_data"] is None or request["st_net"] is None:
+        if request["st_net"] is None:
             return result_error(request["req_id"], -32600,
-                                "missing ST tickets")
-        v = self.verify_four_steps(request, expected_net_perm)
+                                "missing network ST ticket")
+        v = self.verify_four_steps(request, expected_policy,
+                                   expected_net_perm)
         if not v["ok"]:
             if self.audit is not None:
                 self.audit.log("mcp_call", f"rejected:{v['error']}",
                                msg.get("id"),
-                               ticket_id=request["st_data"].get("ticket_id"))
+                               ticket_id=(request.get("st_data") or
+                                          request["st_net"]).get("ticket_id"))
             return result_error(request["req_id"], -32603, v["error"],
                                 stage=v.get("stage"))
         tool = request["tool"]
@@ -188,5 +221,6 @@ class MCPServer:
             else {"executed": True, "tool": tool}
         if self.audit is not None:
             self.audit.log("mcp_call", "success", msg.get("id"),
-                           ticket_id=request["st_data"]["ticket_id"])
+                           ticket_id=(request.get("st_data") or
+                                      request["st_net"])["ticket_id"])
         return result_ok(request["req_id"], result)

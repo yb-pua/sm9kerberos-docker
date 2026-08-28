@@ -9,16 +9,20 @@ Kerberos 增强认证（方向一）：
 """
 
 import base64
+import hmac as _hmac
 import json
+import os
 import time
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Tuple
 
-from core.common import rand_bytes, sm3, sm4_cbc_decrypt, sm4_cbc_encrypt
+from core.common import (hmac_sm3, rand_bytes, sm3, sm4_cbc_decrypt,
+                         sm4_cbc_encrypt)
 from core.audit_logger import AuditLogger
 from 生物.simulated_bio_tee import AUTH_METHOD, SCHEMA_VERSION
 
-TICKET_TTL = 1800.0
+# 默认 30 分钟；长时压测可经环境变量调大（安全语义不变，仅延长有效期）
+TICKET_TTL = float(os.environ.get("TICKET_TTL", "1800"))
 MAX_SKEW = 1800.0
 REALM = "REALM"
 AS_PURPOSE = "kerberos_as"
@@ -38,6 +42,51 @@ def _pack(obj: dict) -> bytes:
 
 def _unpack(data: bytes) -> dict:
     return json.loads(data.decode("utf-8"))
+
+
+def _ticket_aad(envelope: dict) -> bytes:
+    return _pack({k: envelope[k] for k in
+                  ("ticket_id", "ticket_type", "service_id")})
+
+
+def _seal_ticket(ticket: "Ticket", key: bytes) -> dict:
+    """Encrypt-then-MAC：SM4-CBC保密，HMAC-SM3保护完整性。"""
+    encrypted = sm4_cbc_encrypt(_pack(ticket.to_dict()), key)
+    envelope = {
+        "ticket_id": ticket.ticket_id,
+        "ticket_type": ticket.ticket_type,
+        "service_id": ticket.service_id,
+        "encrypted": _b64e(encrypted),
+        "issued_time": ticket.issued_time,
+        "validity_period": ticket.validity_period,
+        "integrity": "HMAC-SM3",
+    }
+    mac_key = sm3(key + b"kerberos-ticket-mac")
+    envelope["mac"] = hmac_sm3(
+        mac_key, _ticket_aad(envelope) + encrypted).hex()
+    # 仅供同进程Kerberos客户端构造Authenticator；HTTP/API层不得序列化该字段。
+    envelope["session_key"] = ticket.session_key
+    return envelope
+
+
+def _open_ticket(envelope: dict, key: bytes) -> "Ticket":
+    if not isinstance(envelope, dict):
+        raise TicketError("ticket_envelope_required")
+    try:
+        encrypted = _b64d(envelope["encrypted"])
+        supplied = bytes.fromhex(envelope["mac"])
+    except (KeyError, ValueError, TypeError) as e:
+        raise TicketError("ticket_mac_missing") from e
+    mac_key = sm3(key + b"kerberos-ticket-mac")
+    expected = hmac_sm3(mac_key, _ticket_aad(envelope) + encrypted)
+    if not _hmac.compare_digest(expected, supplied):
+        raise TicketError("ticket_mac_invalid")
+    ticket = Ticket.from_dict(_unpack(sm4_cbc_decrypt(encrypted, key)))
+    if ticket.ticket_id != envelope.get("ticket_id") or \
+            ticket.ticket_type != envelope.get("ticket_type") or \
+            ticket.service_id != envelope.get("service_id"):
+        raise TicketError("ticket_envelope_mismatch")
+    return ticket
 
 
 class TicketError(Exception):
@@ -221,15 +270,7 @@ class AS:
     def _seal(self, ticket: Ticket) -> dict:
         key = self.realm.tgs_key if ticket.ticket_type == "tgt" \
             else self.realm.service_keys[ticket.service_id]
-        return {
-            "ticket_id": ticket.ticket_id,
-            "ticket_type": ticket.ticket_type,
-            "service_id": ticket.service_id,
-            "encrypted": _b64e(sm4_cbc_encrypt(_pack(ticket.to_dict()), key)),
-            "session_key": ticket.session_key,
-            "issued_time": ticket.issued_time,
-            "validity_period": ticket.validity_period,
-        }
+        return _seal_ticket(ticket, key)
 
 
 class TGS:
@@ -237,20 +278,25 @@ class TGS:
         self.realm = realm
         self.used_auths: Dict[str, float] = {}
 
-    def grant_service_ticket(self, encrypted_tgt: str, authenticator: dict,
+    def grant_service_ticket(self, encrypted_tgt, authenticator: dict,
                              nonce: bytes, now: Optional[float] = None) -> dict:
         now = now if now is not None else self.realm.clock.now()
         try:
-            tgt = Ticket.from_dict(_unpack(
-                sm4_cbc_decrypt(_b64d(encrypted_tgt), self.realm.tgs_key)))
-        except Exception:
+            tgt = _open_ticket(encrypted_tgt, self.realm.tgs_key)
+        except Exception as e:
             self.realm.audit("tgs_req", "rejected_tgt", "-", extra={"error": "tgt_decrypt"})
-            return {"ok": False, "error": "invalid_tgt"}
+            return {"ok": False, "error": str(e) or "invalid_tgt"}
         if not tgt.is_valid(now):
             return {"ok": False, "error": "tgt_expired"}
         try:
-            auth_inner = _unpack(sm4_cbc_decrypt(
-                _b64d(authenticator["encrypted"]), tgt.session_key))
+            auth_cipher = _b64d(authenticator["encrypted"])
+            supplied = bytes.fromhex(authenticator["mac"])
+            mac_key = sm3(tgt.session_key + b"kerberos-authenticator-mac")
+            expected = hmac_sm3(mac_key, auth_cipher)
+            if not _hmac.compare_digest(expected, supplied):
+                raise TicketError("authenticator_mac_invalid")
+            auth_inner = _unpack(sm4_cbc_decrypt(auth_cipher,
+                                                 tgt.session_key))
         except Exception:
             return {"ok": False, "error": "invalid_authenticator"}
         if auth_inner.get("client_did") != tgt.client_did:
@@ -280,15 +326,7 @@ class TGS:
             flags={"realm": REALM, "auth_method": tgt.flags.get("auth_method", "sm9_bio")},
         )
         key = self.realm.service_keys[service_id]
-        return {
-            "ticket_id": ticket.ticket_id,
-            "ticket_type": ticket.ticket_type,
-            "service_id": ticket.service_id,
-            "encrypted": _b64e(sm4_cbc_encrypt(_pack(ticket.to_dict()), key)),
-            "session_key": ticket.session_key,
-            "issued_time": ticket.issued_time,
-            "validity_period": ticket.validity_period,
-        }
+        return _seal_ticket(ticket, key)
 
 
 class Service:
@@ -297,15 +335,15 @@ class Service:
         self.service_id = service_id
         self.used_auths: Dict[str, float] = {}
 
-    def verify_ticket(self, encrypted_st: str, expected_service: str,
+    def verify_ticket(self, encrypted_st, expected_service: str,
                       claims_checker: Optional[Callable[[dict], bool]] = None,
                       now: Optional[float] = None) -> dict:
         now = now if now is not None else self.realm.clock.now()
         try:
-            st = Ticket.from_dict(_unpack(
-                sm4_cbc_decrypt(_b64d(encrypted_st), self.realm.service_keys[expected_service])))
-        except Exception:
-            return {"ok": False, "error": "invalid_st"}
+            st = _open_ticket(encrypted_st,
+                              self.realm.service_keys[expected_service])
+        except Exception as e:
+            return {"ok": False, "error": str(e) or "invalid_st"}
         if st.ticket_type != "service":
             return {"ok": False, "error": "not_service_ticket"}
         if st.service_id != expected_service:
@@ -350,10 +388,14 @@ class KerberosClient:
         nonce = rand_bytes(16, f"tgs_nonce_{self.did}")
         auth = _pack({"client_did": self.did, "ts": now, "nonce": _b64e(nonce),
                       "service_id": service_id})
-        encrypted_auth = _b64e(sm4_cbc_encrypt(auth, self.tgt_session_key))
-        return {"encrypted_tgt": self.tgt["encrypted"],
+        auth_cipher = sm4_cbc_encrypt(auth, self.tgt_session_key)
+        auth_mac = hmac_sm3(
+            sm3(self.tgt_session_key + b"kerberos-authenticator-mac"),
+            auth_cipher).hex()
+        return {"encrypted_tgt": self.tgt,
                 "authenticator": {"ts": now, "nonce": _b64e(nonce), "service_id": service_id,
-                                  "encrypted": encrypted_auth},
+                                  "encrypted": _b64e(auth_cipher),
+                                  "mac": auth_mac},
                 "nonce": nonce}
 
     def store_tgt(self, tgt: dict) -> None:

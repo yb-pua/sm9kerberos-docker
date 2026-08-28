@@ -1,0 +1,49 @@
+{
+  "gateway": "http://localhost:8000",
+  "healthy_nodes": 1,
+  "config": {
+    "sessions": 100,
+    "calls": 1000,
+    "concurrency": 6
+  },
+  "phase_A_session_create": {
+    "n": 100,
+    "errors": 0,
+    "p50_ms": 83.8,
+    "p95_ms": 102.5,
+    "p99_ms": 108.6,
+    "mean_ms": 84.8,
+    "max_ms": 112.3,
+    "qps": 70.2,
+    "wall_s": 1.42
+  },
+  "phase_B_bootstrap_fullchain": {
+    "n": 100,
+    "errors": 0,
+    "p50_ms": 55064.1,
+    "p95_ms": 61653.1,
+    "p99_ms": 62622.3,
+    "mean_ms": 54258.7,
+    "max_ms": 64769.7,
+    "qps": 0.1,
+    "wall_s": 917.25
+  },
+  "phase_C_mcp_tools_call_dual_ticket": {
+    "n": 746,
+    "errors": 254,
+    "p50_ms": 18265.6,
+    "p95_ms": 18774.8,
+    "p99_ms": 18929.2,
+    "mean_ms": 18248.1,
+    "max_ms": 23304.3,
+    "qps": 0.3,
+    "wall_s": 2312.35,
+    "error_kinds": {
+      "http_500": 5,
+      "http_401": 100,
+      "http_409": 149
+    }
+  },
+  "pass": false,
+  "ts": "2026-08-28T12:48:23+0800"
+}

@@ -1,0 +1,102 @@
+{
+  "generated_at": "2026-08-28T10:06:42+0800",
+  "validation_id": "20260828-092930",
+  "files": {
+    "02_env_info.json": {
+      "sha256": "1110cdc457a3d1b4",
+      "bytes": 497
+    },
+    "03_unit_pytest.txt": {
+      "sha256": "a5bad37fc2190bed",
+      "bytes": 80
+    },
+    "04_sdk_tests.txt": {
+      "sha256": "80dd7724e267c808",
+      "bytes": 1499
+    },
+    "05_integration_single.txt": {
+      "sha256": "4396bbd6410adc84",
+      "bytes": 80
+    },
+    "06_integration_multi.txt": {
+      "sha256": "eb27a136c18598ae",
+      "bytes": 80
+    },
+    "09_topology_snapshot.json": {
+      "sha256": "f13f5d818ab19a26",
+      "bytes": 4755
+    },
+    "10_audit_samples.json": {
+      "sha256": "bee106b2ed5f1014",
+      "bytes": 2877
+    },
+    "10_crypto_negative_matrix.txt": {
+      "sha256": "6fd49e6586becc0e",
+      "bytes": 213
+    },
+    "10_p2p_udp_bench.txt": {
+      "sha256": "ba53b68fd95ba214",
+      "bytes": 763
+    },
+    "10_paper_matrix.txt": {
+      "sha256": "cbff7c0b95059725",
+      "bytes": 128
+    },
+    "10_perf_bench.txt": {
+      "sha256": "859a3c24a7fbe164",
+      "bytes": 83
+    },
+    "11_known_limitations.md": {
+      "sha256": "8abf5a4dd4672175",
+      "bytes": 1238
+    },
+    "compose_logs.txt.gz": {
+      "sha256": "59869db34853933b",
+      "bytes": 20
+    },
+    "crypto_negative_matrix/crypto_negative_matrix.csv": {
+      "sha256": "484bfc6e0fe5272e",
+      "bytes": 1242
+    },
+    "crypto_negative_matrix/summary.json": {
+      "sha256": "6999073b9126f876",
+      "bytes": 153
+    },
+    "p2p_udp_bench/p2p_udp_negative.csv": {
+      "sha256": "2e57af61a6fe3174",
+      "bytes": 212
+    },
+    "p2p_udp_bench/p2p_udp_raw.csv": {
+      "sha256": "a39b5f5f7b06eb99",
+      "bytes": 592
+    },
+    "p2p_udp_bench/summary.json": {
+      "sha256": "530728d53d7dbd80",
+      "bytes": 866
+    },
+    "paper_api_matrix/meta.json": {
+      "sha256": "9d694ba567c7c6b5",
+      "bytes": 1578
+    },
+    "paper_api_matrix/security_and_classification_matrix.csv": {
+      "sha256": "43bbb49acea9f293",
+      "bytes": 3693
+    },
+    "paper_api_matrix/summary.json": {
+      "sha256": "88d0f0e8a5288686",
+      "bytes": 70
+    },
+    "paper_perf_bench/perf_metrics.csv": {
+      "sha256": "4289725bc1a5022b",
+      "bytes": 1887
+    },
+    "paper_perf_bench/perf_raw_samples.csv": {
+      "sha256": "70c0a61d4f834829",
+      "bytes": 37912
+    },
+    "paper_perf_bench/perf_summary.json": {
+      "sha256": "432e7bbc5056a91e",
+      "bytes": 4376
+    }
+  }
+}

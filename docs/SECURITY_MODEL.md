@@ -25,14 +25,19 @@
 2. **生物门控**：SimulatedBioTEE 在 S 端比对；simulated 模式按 subject
    合成 embedding，image 模式用 InsightFace 提特征。原图不落盘。
 3. **设备 DID**：注册生成 `agent_did`，后续 ST 绑定 user_did × agent_did 对。
-4. **ST 双票据链**：
+4. **ST 分级票据链**：
    - parent ST（bootstrap 时签发，绑定会话）；
-   - 每次 MCP tools/call 现签 **st_net + st_data** 一对票据
-     （pair_id 关联），执行四步验证：
+   - 每次 MCP tools/call 现签 **st_net 网络票据**；服务端按资源目录判定
+     数据等级，重要/核心级数据**追加 st_data 数据票据**（pair_id 关联），
+     一般数据不签发数据票据，执行四步验证：
      `格式/签名 → 绑定（DID、pair、父票据）→ 权限（grant 白名单）→ nonce 重放检查`。
 
-## 3. 授权（MCP grant）
+## 3. 授权（MCP grant 与任务授权）
 
+- 完整 7 步引导：enroll → authenticate → device → admission → tunnel →
+  task_authorize → grant，之后才可 MCP 调用。
+- 申请 grant 前必须完成网络准入、建立 SM9 隧道、并由 Human 签署任务授权；
+  grant 只能缩小任务授权的工具/资源/等级范围。
 - grant 绑定会话并限定工具白名单；`revoke` 后调用立即 `GRANT_REVOKED`。
 - 工具不在白名单 → `TOOL_NOT_PERMITTED`；未知工具 → `TOOL_UNKNOWN`。
 - 未完成 initialize 序列 → `MCP_NOT_INITIALIZED`。
@@ -70,7 +75,8 @@
 5. **限流按 IP**：经 LB/NAT 后多客户端同源时会互相影响阈值。
 6. 密钥下发类管理接口（如未来开放 KGC 管理面）未纳入 V9 API 面。
 7. **性能特征（验证机实测，2026-08）**：SM9 为纯 Python 实现，单次
-   bootstrap 全链 ~6.5s；单次 MCP tools/call 需完整双票据签发 + 四步
-   AP 交换（票据按 V8 语义不复用），~3.3s；核心安全操作经 `_sec_lock`
-   串行化。吞吐受密码学计算成本约束属设计内行为，压测采用低并发(4)+
-   长超时(240s)参数并如实报告 p50/p95/p99/QPS。
+   bootstrap 全链 ~6.5s；单次 MCP tools/call 需新签网络票据并完成四步
+   AP 交换（重要/核心数据再追加数据票据，票据按 V8 语义不复用），一般
+   数据 ~1.5s、重要数据 ~1.8s、核心数据 ~1.85s；核心安全操作经
+   `_sec_lock` 串行化。吞吐受密码学计算成本约束属设计内行为，压测采用
+   低并发+长超时参数并如实报告 p50/p95/p99/QPS。

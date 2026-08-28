@@ -1,0 +1,202 @@
+{
+  "readyz": {
+    "status": "ready",
+    "component": "gateway",
+    "healthy_nodes": 3,
+    "ok": true
+  },
+  "capabilities": {
+    "node_id": "08acc02d6782",
+    "api_version": "v1",
+    "mcp_protocol_version": "2024-11-05",
+    "service_id": "v9-mcp@realm",
+    "biometric": {
+      "simulated": true,
+      "image": false,
+      "image_reason": ""
+    },
+    "simulated_components": [
+      "SimulatedBioTEE (interface-level)",
+      "simulated P2P admission",
+      "MCP dual-ST authorization chain"
+    ],
+    "ok": true
+  },
+  "topology": {
+    "mode": "multi-node",
+    "gateway": {
+      "component": "gateway",
+      "entry": "0.0.0.0:8000"
+    },
+    "nodes": [
+      {
+        "metrics": {
+          "counters": {
+            "v9_http_requests_total": 641.0,
+            "v9_sessions_created_total": 39.0,
+            "v9_bio_enroll_success_total": 39.0,
+            "v9_bio_verify_success_total": 39.0,
+            "v9_admission_issued_total": 39.0,
+            "v9_mcp_unknown_tool_total": 1.0,
+            "v9_mcp_calls_ok_total": 331.0
+          },
+          "gauges": {
+            "v9_sessions_active": {
+              "": 39
+            }
+          },
+          "hist": {
+            "v9_http_latency_seconds": 641.0,
+            "v9_http_latency_seconds_sum": 2504.523355,
+            "v9_mcp_latency_seconds": 331.0,
+            "v9_mcp_latency_seconds_sum": 1239.34828
+          },
+          "_extra": {
+            "sessions": 39,
+            "uptime_s": 1613.0
+          }
+        },
+        "hostname": "08acc02d6782",
+        "health": "healthy",
+        "addr": "172.18.0.7:9100",
+        "node_id": "08acc02d6782",
+        "capabilities": [
+          "sm9",
+          "bio-tee",
+          "kdc",
+          "relay",
+          "mcp"
+        ],
+        "started_at": 1787901465.10419,
+        "active_sessions": 39,
+        "biometric_mode": "simulated"
+      },
+      {
+        "metrics": {
+          "counters": {
+            "v9_http_requests_total": 2477.0,
+            "v9_sessions_created_total": 157.0,
+            "v9_bio_enroll_success_total": 157.0,
+            "v9_bio_verify_success_total": 158.0,
+            "v9_admission_issued_total": 156.0,
+            "v9_mcp_calls_ok_total": 1346.0,
+            "v9_mcp_unknown_tool_total": 1.0,
+            "v9_mcp_perm_denied_total": 1.0
+          },
+          "gauges": {
+            "v9_sessions_active": {
+              "": 155
+            }
+          },
+          "hist": {
+            "v9_http_latency_seconds": 2477.0,
+            "v9_http_latency_seconds_sum": 19947.293247,
+            "v9_mcp_latency_seconds": 1346.0,
+            "v9_mcp_latency_seconds_sum": 12975.24609
+          },
+          "_extra": {
+            "sessions": 155,
+            "uptime_s": 4588.3
+          }
+        },
+        "hostname": "b8522c5d7556",
+        "health": "healthy",
+        "addr": "172.18.0.5:9100",
+        "node_id": "b8522c5d7556",
+        "capabilities": [
+          "sm9",
+          "bio-tee",
+          "kdc",
+          "relay",
+          "mcp"
+        ],
+        "started_at": 1787898489.1165426,
+        "active_sessions": 155,
+        "biometric_mode": "simulated"
+      },
+      {
+        "metrics": {
+          "counters": {
+            "v9_http_requests_total": 622.0,
+            "v9_sessions_created_total": 36.0,
+            "v9_bio_enroll_success_total": 36.0,
+            "v9_bio_verify_success_total": 37.0,
+            "v9_admission_issued_total": 36.0,
+            "v9_mcp_calls_ok_total": 331.0
+          },
+          "gauges": {
+            "v9_sessions_active": {
+              "": 36
+            }
+          },
+          "hist": {
+            "v9_http_latency_seconds": 622.0,
+            "v9_http_latency_seconds_sum": 2276.472062,
+            "v9_mcp_latency_seconds": 331.0,
+            "v9_mcp_latency_seconds_sum": 1127.94749
+          },
+          "_extra": {
+            "sessions": 36,
+            "uptime_s": 1507.9
+          }
+        },
+        "hostname": "2787dd00b1fe",
+        "health": "healthy",
+        "addr": "172.18.0.8:9100",
+        "node_id": "2787dd00b1fe",
+        "capabilities": [
+          "sm9",
+          "bio-tee",
+          "kdc",
+          "relay",
+          "mcp"
+        ],
+        "started_at": 1787901569.781093,
+        "active_sessions": 36,
+        "biometric_mode": "simulated"
+      }
+    ],
+    "ok": true
+  },
+  "nodes": [
+    {
+      "node_id": "08acc02d6782",
+      "addr": "172.18.0.7:9100",
+      "health": "healthy",
+      "mode": "simulated",
+      "capabilities": [
+        "sm9",
+        "bio-tee",
+        "kdc",
+        "relay",
+        "mcp"
+      ]
+    },
+    {
+      "node_id": "b8522c5d7556",
+      "addr": "172.18.0.5:9100",
+      "health": "healthy",
+      "mode": "simulated",
+      "capabilities": [
+        "sm9",
+        "bio-tee",
+        "kdc",
+        "relay",
+        "mcp"
+      ]
+    },
+    {
+      "node_id": "2787dd00b1fe",
+      "addr": "172.18.0.8:9100",
+      "health": "healthy",
+      "mode": "simulated",
+      "capabilities": [
+        "sm9",
+        "bio-tee",
+        "kdc",
+        "relay",
+        "mcp"
+      ]
+    }
+  ]
+}

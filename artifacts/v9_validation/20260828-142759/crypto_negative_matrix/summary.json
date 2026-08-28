@@ -1,0 +1,8 @@
+{
+  "total": 16,
+  "passed": 16,
+  "failed": 0,
+  "all_passed": true,
+  "scope": "component-level cryptographic negative matrix",
+  "sm9_impl": "gmalg"
+}

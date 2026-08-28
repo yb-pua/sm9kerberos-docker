@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-08-28T08:12:06+0800",
+  "validation_id": "20260828-075405",
+  "files": {
+    "02_env_info.json": {
+      "sha256": "fd2251fa2558e35b",
+      "bytes": 498
+    },
+    "03_unit_pytest.txt": {
+      "sha256": "a5bad37fc2190bed",
+      "bytes": 80
+    },
+    "04_sdk_tests.txt": {
+      "sha256": "bc779c968feb3ebc",
+      "bytes": 1497
+    },
+    "05_integration_single.txt": {
+      "sha256": "4396bbd6410adc84",
+      "bytes": 80
+    },
+    "06_integration_multi.txt": {
+      "sha256": "eb27a136c18598ae",
+      "bytes": 80
+    },
+    "09_topology_snapshot.json": {
+      "sha256": "3db00368c208a9e0",
+      "bytes": 4682
+    },
+    "10_audit_samples.json": {
+      "sha256": "349ac90bf5190ce4",
+      "bytes": 2877
+    },
+    "10_paper_matrix.txt": {
+      "sha256": "f3179f667aa63d74",
+      "bytes": 128
+    },
+    "10_perf_bench.txt": {
+      "sha256": "50dbc94ed4018b92",
+      "bytes": 83
+    },
+    "11_known_limitations.md": {
+      "sha256": "ac80bc92ceb88c5d",
+      "bytes": 1123
+    },
+    "integration_multi.junit.xml": {
+      "sha256": "07ba8f8894b3cde2",
+      "bytes": 1571
+    },
+    "integration_single.junit.xml": {
+      "sha256": "7816596e5ce810e2",
+      "bytes": 2406
+    }
+  }
+}

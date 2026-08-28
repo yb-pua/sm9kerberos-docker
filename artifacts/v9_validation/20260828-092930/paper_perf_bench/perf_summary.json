@@ -1,0 +1,183 @@
+{
+  "metrics": [
+    {
+      "metric": "C1-biometric-and-sm9-sign",
+      "count": 30,
+      "mean": 257.857,
+      "median": 252.57,
+      "stdev": 11.291,
+      "p95": 277.42,
+      "min": 243.39,
+      "max": 282.1,
+      "note": "生物门控+SM9签名+证明生成（authenticate_ms）"
+    },
+    {
+      "metric": "C3-kerberos-as",
+      "count": 30,
+      "mean": 412.697,
+      "median": 412.47,
+      "stdev": 9.478,
+      "p95": 425.6,
+      "min": 396.26,
+      "max": 435.78,
+      "note": "AS 阶段签发 TGT"
+    },
+    {
+      "metric": "C4-kerberos-tgs",
+      "count": 30,
+      "mean": 19.729,
+      "median": 19.38,
+      "stdev": 1.57,
+      "p95": 23.1,
+      "min": 18.16,
+      "max": 24.29,
+      "note": "TGS 阶段签发身份服务票据"
+    },
+    {
+      "metric": "C5-kerberos-ap",
+      "count": 30,
+      "mean": 5.963,
+      "median": 5.78,
+      "stdev": 0.94,
+      "p95": 7.12,
+      "min": 4.71,
+      "max": 9.38,
+      "note": "AP 阶段身份服务票据验证"
+    },
+    {
+      "metric": "C6-network-ticket-admission",
+      "count": 30,
+      "mean": 2981.943,
+      "median": 2972.233,
+      "stdev": 64.091,
+      "p95": 3068.485,
+      "min": 2878.106,
+      "max": 3151.438,
+      "note": "ST_net签发、验证与节点准入HTTP端到端耗时"
+    },
+    {
+      "metric": "C7-sm9-key-agreement",
+      "count": 30,
+      "mean": 971.239,
+      "median": 969.12,
+      "stdev": 26.635,
+      "p95": 1010.28,
+      "min": 922.94,
+      "max": 1039.02,
+      "note": "SM9密钥协商服务端计时（handshake_ms）"
+    },
+    {
+      "metric": "C8-tunnel-establish",
+      "count": 30,
+      "mean": 2611.967,
+      "median": 2619.734,
+      "stdev": 55.884,
+      "p95": 2696.017,
+      "min": 2471.897,
+      "max": 2719.611,
+      "note": "隧道创建请求HTTP端到端耗时（含协商、确认与响应）"
+    },
+    {
+      "metric": "C9-sm4-tunnel-frame",
+      "count": 30,
+      "mean": 4.173,
+      "median": 4.082,
+      "stdev": 0.435,
+      "p95": 4.854,
+      "min": 3.48,
+      "max": 5.181,
+      "note": "SM4-CBC+HMAC-SM3隧道帧加解密往返"
+    },
+    {
+      "metric": "C10-human-task-authorization",
+      "count": 30,
+      "mean": 1478.994,
+      "median": 1483.101,
+      "stdev": 31.832,
+      "p95": 1522.108,
+      "min": 1412.06,
+      "max": 1525.18,
+      "note": "Human任务授权SM9签名+验签"
+    },
+    {
+      "metric": "C11-general-data-call",
+      "count": 30,
+      "mean": 2833.256,
+      "median": 2819.95,
+      "stdev": 78.39,
+      "p95": 2955.07,
+      "min": 2671.21,
+      "max": 2973.22,
+      "note": "general数据授权+调用（含票据签发）"
+    },
+    {
+      "metric": "C12-important-data-call",
+      "count": 30,
+      "mean": 3482.733,
+      "median": 3474.33,
+      "stdev": 53.245,
+      "p95": 3575.01,
+      "min": 3383.32,
+      "max": 3585.12,
+      "note": "important数据授权+调用（含票据签发）"
+    },
+    {
+      "metric": "C13-core-data-call",
+      "count": 30,
+      "mean": 3497.077,
+      "median": 3497.18,
+      "stdev": 77.935,
+      "p95": 3616.44,
+      "min": 3357.65,
+      "max": 3687.22,
+      "note": "core数据授权+调用（含票据签发）"
+    },
+    {
+      "metric": "C14-data-ticket-overhead",
+      "count": 30,
+      "mean": 649.477,
+      "median": 653.04,
+      "stdev": 89.568,
+      "p95": 736.26,
+      "min": 502.61,
+      "max": 887.53,
+      "note": "同序号important调用相对general调用的配对时延差"
+    },
+    {
+      "metric": "C15-replay-plan-policy",
+      "count": 30,
+      "mean": 1.933,
+      "median": 1.93,
+      "stdev": 0.409,
+      "p95": 2.38,
+      "min": 1.32,
+      "max": 3.22,
+      "note": "确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）"
+    },
+    {
+      "metric": "C16-success-latency",
+      "count": 30,
+      "mean": 2858.621,
+      "median": 2841.19,
+      "stdev": 72.888,
+      "p95": 2978.93,
+      "min": 2711.42,
+      "max": 3051.08,
+      "note": "成功tools/call"
+    },
+    {
+      "metric": "C16-denied-latency",
+      "count": 30,
+      "mean": 1252.909,
+      "median": 1251.377,
+      "stdev": 38.15,
+      "p95": 1311.508,
+      "min": 1167.838,
+      "max": 1323.45,
+      "note": "拒绝tools/call（越权403）"
+    }
+  ],
+  "warmup": 3,
+  "repeat": 30,
+  "gateway": "http://localhost:8000"
+}

@@ -10,6 +10,7 @@ C 端（终端 + SDK）不接触任何安全核心：本模块由 S Node HTTP �
 """
 
 import json
+import base64
 import secrets
 import socket
 import threading
@@ -20,6 +21,7 @@ from typing import Callable, Dict, List, Optional
 import numpy as np
 
 from core.common import rand_bytes, sm3
+from core.authorization import verify_session_credential
 from core.did import make_user_did
 from core.kdc import KDC
 from core.sm9_engine import SM9Engine
@@ -31,7 +33,10 @@ from mcp.mcp_server import MCPServer
 from mcp.user_signer import BiometricUserSigner
 from 组网.device import Device
 from 组网.relay import Relay
+from 组网.tunnel import Tunnel
 from 生物.simulated_bio_tee import SimulatedBioTEE
+from 认证.kerberos_enhanced import (AS, TGS, Service, KerberosClient,
+                                      KerberosRealm)
 
 from v9plat import config as cfg
 from v9plat.bio_adapter import (BiometricAdapter, BiometricModeError,
@@ -43,10 +48,21 @@ from v9plat.errors import (ApiError, E_ADMISSION_REQUIRED, E_BIO_BLOCKED,
                              E_INVALID_REQUEST, E_MCP_NOT_INITIALIZED,
                              E_NONCE_REPLAY, E_NOT_AUTHENTICATED,
                              E_SESSION_NOT_FOUND, E_TOOL_NOT_PERMITTED,
-                             E_TOOL_UNKNOWN, MCP_ERR_TO_ERROR, api_error)
+                             E_TOOL_UNKNOWN, E_TUNNEL_REQUIRED,
+                             E_TUNNEL_EXPIRED, E_RESOURCE_UNKNOWN,
+                             E_DATA_LEVEL_DENIED, E_DATA_TICKET_REQUIRED,
+                             E_TASK_AUTH_REQUIRED,
+                             E_PLANNER_UNAVAILABLE,
+                             MCP_ERR_TO_ERROR, api_error)
 from v9plat.metrics import REGISTRY
 from v9plat.stores import BaseStore, MemoryStore
 from v9plat.tools_registry import build_default_registry
+from v9plat.data_policy import (build_default_catalog, normalize_level,
+                                  requires_data_ticket, within_clearance,
+                                  ResourcePolicy)
+from v9plat.task_auth import (new_task_authorization, task_digest,
+                               verify_task_authorization)
+from v9plat.planner import PlannerAdapter, PlannerError
 
 # 会话状态机（沿用 V8 口径的公开子集）
 ST_NEW = "NEW"
@@ -68,12 +84,13 @@ class _AuditBridge:
         self.node_id = node_id
 
     def log(self, action: str, result: str, principal: str = "",
-            ticket_id: Optional[str] = None):
+            ticket_id: Optional[str] = None, **extra):
         try:
             self.db.audit_append(scope="node", event_type=str(action),
                                  result=str(result), node_id=self.node_id,
                                  ticket_id=ticket_id or "",
-                                 detail={"principal": principal})
+                                 detail={"principal": principal,
+                                         **(extra.get("extra") or {})})
         except Exception:
             pass
 
@@ -100,13 +117,15 @@ class Session:
     """单会话非敏感运行态。敏感材料一律不在本对象。"""
 
     def __init__(self, session_id: str, user_id: str, user_did: str,
-                 fixture_subject_id: str, owner_node: str, trace_id: str):
+                 fixture_subject_id: str, owner_node: str, trace_id: str,
+                 human_clearance: str = "general"):
         self.session_id = session_id
         self.user_id = user_id
         self.user_did = user_did
         self.fixture_subject_id = fixture_subject_id
         self.owner_node = owner_node
         self.trace_id = trace_id
+        self.human_clearance = normalize_level(human_clearance)
         self.state = ST_NEW
         self.created_at = time.time()
         self.expires_at = time.time() + cfg.SESSION_TOKEN_TTL
@@ -116,10 +135,16 @@ class Session:
         self.admission_id = ""
         self.vaddr = ""
         self.session_credential: Optional[dict] = None
+        self.tunnel: Optional[dict] = None
         self.parent_ticket_id = ""
         self.grant: Optional[dict] = None      # {grant_id, tools, expires_at, revoked}
+        self.task_authorizations: Dict[str, dict] = {}
+        self.active_task_auth_id = ""
         self.mcp_initialized = False
         self.last_probe: Optional[np.ndarray] = None   # image 模式签名探针缓存（内存）
+        self.kerberos_client = None
+        self.tgt_ticket_id = ""
+        self.identity_ticket_id = ""
         self.lock = threading.RLock()
 
     @property
@@ -143,13 +168,24 @@ class ServerRuntime:
         # ---- 共享安全核心（进程内唯一）----
         self.sm9 = SM9Engine()
         self.tee = SimulatedBioTEE(self.sm9)
+        self.kerberos_realm = KerberosRealm(audit_logger=audit)
+        self.kerberos_realm.register_service(cfg.KERBEROS_IDENTITY_SERVICE)
+        self.kerberos_as = AS(self.kerberos_realm, self.tee)
+        self.kerberos_tgs = TGS(self.kerberos_realm)
+        self.kerberos_identity_service = Service(
+            self.kerberos_realm, cfg.KERBEROS_IDENTITY_SERVICE)
         self.kdc = KDC(self.sm9, audit_logger=audit)
         self.relay = Relay(self.sm9, self.kdc,
                            relay_id=f"relay-{self.node_id[:12]}",
                            audit_logger=audit,
                            credential_ttl=cfg.SESSION_CREDENTIAL_TTL)
-        self.relay.setup_proxy()
+        # warrant（代理委托书）必须覆盖会话准入凭证的完整生命周期，否则长会话
+        # 在 warrant 过期后 verify_session_credential 会被连累判失效。
+        self.relay.setup_proxy(exp=time.time() + cfg.PROXY_WARRANT_TTL)
         self.registry = build_default_registry()
+        self.resource_catalog = build_default_catalog()
+        self.planner = PlannerAdapter(cfg.LLM_MODE, cfg.LLM_ENDPOINT,
+                                      cfg.LLM_API_KEY, cfg.LLM_MODEL)
         self.registry.register(
             "node.info",
             lambda args, ctx: {"ok": True, "node_id": ctx.get("node_id", ""),
@@ -160,6 +196,8 @@ class ServerRuntime:
             claims_checker=ClaimsChecker(),       # 权限完全由 grant claims 驱动
             audit_logger=audit,
             tools=_LazyToolMap(self))
+        if cfg.REQUIRE_REAL_CRYPTO and not self.sm9.is_real_gmalg():
+            raise RuntimeError("REQUIRE_REAL_CRYPTO=1 but gmalg SM9 is unavailable")
         self.bio = BiometricAdapter(biometric_mode or
                                     (__import__("os").environ.get(
                                         "BIOMETRIC_MODE", "simulated")))
@@ -181,8 +219,17 @@ class ServerRuntime:
         return fn
 
     def register_tool(self, name: str, fn: Callable, description: str = "",
-                      input_schema: Optional[dict] = None):
-        self.registry.register(name, fn, description, input_schema)
+                      input_schema: Optional[dict] = None,
+                      data_level: str = "general",
+                      actions: Optional[List[str]] = None,
+                      default_resource: str = ""):
+        resource_id = default_resource or f"tool:{name}"
+        self.registry.register(name, fn, description, input_schema,
+                               data_level=data_level, actions=actions,
+                               default_resource=resource_id)
+        if self.resource_catalog.get(resource_id) is None:
+            self.resource_catalog.register(ResourcePolicy(
+                resource_id, data_level, (name,), tuple(actions or ["read"])))
 
     # ------------------------------------------------------------------
     # 内部工具
@@ -231,6 +278,19 @@ class ServerRuntime:
     # ------------------------------------------------------------------
     # 会话生命周期
     # ------------------------------------------------------------------
+    def _clearance_for(self, user_id: str, user_did: str) -> str:
+        """只从服务端策略读取人员等级，客户端输入不能提升权限。"""
+        try:
+            policy = json.loads(cfg.HUMAN_CLEARANCE_POLICY_JSON or "{}")
+        except (TypeError, ValueError):
+            policy = {}
+        value = policy.get(user_did, policy.get(user_id, "general")) \
+            if isinstance(policy, dict) else "general"
+        try:
+            return normalize_level(value)
+        except ValueError:
+            return "general"
+
     def create_session(self, user_id: str, fixture_subject_id: str = "") -> dict:
         uid = (user_id or "").strip()
         if not uid or len(uid) > 64 or not all(c.isalnum() or c in "-_."
@@ -239,7 +299,9 @@ class ServerRuntime:
         sid = f"s-{secrets.token_hex(16)}"
         trace_id = f"t-{secrets.token_hex(8)}"
         fid = fixture_subject_id or uid
-        s = Session(sid, uid, make_user_did(uid), fid, self.node_id, trace_id)
+        user_did = make_user_did(uid)
+        s = Session(sid, uid, user_did, fid, self.node_id, trace_id,
+                    human_clearance=self._clearance_for(uid, user_did))
         self.sessions[sid] = s
         self.store.owner_set(sid, self.node_id, cfg.SESSION_TOKEN_TTL * 2)
         REGISTRY.counter("v9_sessions_created_total", "sessions created")
@@ -263,11 +325,16 @@ class ServerRuntime:
                 "trace_id": s.trace_id,
                 "state": s.state,
                 "user_did": s.user_did,
+                "human_clearance": s.human_clearance,
+                "tgt_ticket_id": s.tgt_ticket_id or None,
+                "identity_ticket_id": s.identity_ticket_id or None,
                 "agent_did": s.agent_did or None,
                 "admission_id": s.admission_id or None,
                 "vaddr": s.vaddr or None,
                 "parent_ticket_id": s.parent_ticket_id or None,
+                "tunnel_id": (s.tunnel or {}).get("tunnel_id"),
                 "grant_id": (s.grant or {}).get("grant_id"),
+                "task_auth_id": s.active_task_auth_id or None,
                 "grant_tools": (s.grant or {}).get("tools"),
                 "mcp_initialized": s.mcp_initialized,
                 "biometric_mode": self.bio.mode,
@@ -302,14 +369,25 @@ class ServerRuntime:
                 embs = self.bio.enrollment_embeddings_simulated(fid)
         except BiometricModeError as e:
             raise api_error(E_BIOMETRIC_MODE_UNAVAILABLE, str(e)) from e
-        reg_msg = f"reg:{s.user_did}".encode()
+        reg_ts = time.time()
+        reg_msg = json.dumps({"user_id": s.user_id, "did": s.user_did,
+                              "ts": reg_ts}, sort_keys=True).encode()
         with self._sec_lock:
             r = self.tee.enroll(s.user_did, embs, reg_msg)
+            # register 内部经 verifier.verify 访问 TEE 子进程 pipe，必须与
+            # enroll 在同一把 _sec_lock 内串行化，否则并发 bootstrap 会交错
+            # pipe 流导致 UnpicklingError/EOFError。
+            reg_ok = self.kerberos_as.register(
+                s.user_did, s.user_id, r["registration_signature"],
+                reg_ts) if r.get("ok") else False
         del embs                               # 特征用后即弃
         if not r.get("ok"):
             REGISTRY.counter("v9_bio_enroll_failed_total",
                              "bio enroll failures")
             raise api_error(E_BIO_NOT_ENROLLED, "enrollment rejected")
+        if not reg_ok:
+            raise api_error(E_BIO_NOT_ENROLLED,
+                            "Kerberos identity registration rejected")
         s.fixture_subject_id = fid
         if s.rank < _STATE_ORDER[ST_ENROLLED]:
             s.state = ST_ENROLLED
@@ -321,6 +399,7 @@ class ServerRuntime:
         if self.db is not None:
             self.db.upsert_user(s.user_did, s.user_id)
         return {"ok": True, "state": s.state, "mode": self.bio.mode,
+                "kerberos_registered": True,
                 "embedding_dimension": 512,
                 "selected_stable_bits": 256,
                 "enroll_ms": ms, "simulated": True}
@@ -328,7 +407,8 @@ class ServerRuntime:
     def verify_biometric(self, session_id: str,
                          images_b64: Optional[List[str]] = None,
                          fixture_subject_id: str = "",
-                         wrong_probe: bool = False) -> dict:
+                         wrong_probe: bool = False,
+                         challenge: Optional[bytes] = None) -> dict:
         s = self._session(session_id)
         fid = fixture_subject_id or s.fixture_subject_id
         if self.bio.mode == "image":
@@ -345,10 +425,13 @@ class ServerRuntime:
             # 用错误身份种子构造不可恢复探针）
             probe = self.bio.auth_probe_simulated(fid) if not wrong_probe \
                 else synthetic_embeddings(seed + 1, capture=5)[0]
-        nonce = rand_bytes(16, "as_nonce")
+        nonce = bytes(challenge) if challenge is not None \
+            else rand_bytes(32, "as_nonce")
         ts = time.time()
+        import base64 as _b64
         context = json.dumps({"did": s.user_did, "ts": ts,
-                              "nonce": nonce.hex()}, sort_keys=True).encode()
+                              "nonce": _b64.b64encode(nonce).decode("ascii")},
+                             sort_keys=True).encode()
         t0 = time.time()
         with self._sec_lock:
             auth = self.tee.authenticate_and_sign(
@@ -363,10 +446,44 @@ class ServerRuntime:
             if err == "blocked":
                 raise api_error(E_BIO_BLOCKED)
             raise api_error(E_BIO_VERIFY_FAILED)
+        as_t0 = time.perf_counter()
+        with self._sec_lock:
+            as_result = self.kerberos_as.authenticate(
+                s.user_did, nonce, ts, auth["evidence"])
+        as_ms = round((time.perf_counter() - as_t0) * 1000.0, 2)
+        if not as_result.get("ok"):
+            self._audit(f"session:{s.session_id}", "kerberos.as",
+                        f"failed:{as_result.get('error', '')}", s=s)
+            raise api_error(E_NOT_AUTHENTICATED,
+                            f"Kerberos AS rejected: {as_result.get('error')}")
+        krb_client = KerberosClient(s.user_did, self.tee)
+        krb_client.store_tgt(as_result["tgt"])
+        tgs_req = krb_client.build_tgs_req(
+            cfg.KERBEROS_IDENTITY_SERVICE, time.time())
+        tgs_t0 = time.perf_counter()
+        with self._sec_lock:
+            tgs_result = self.kerberos_tgs.grant_service_ticket(
+                tgs_req["encrypted_tgt"], tgs_req["authenticator"],
+                tgs_req["nonce"])
+        tgs_ms = round((time.perf_counter() - tgs_t0) * 1000.0, 2)
+        if not tgs_result.get("ok"):
+            raise api_error(E_NOT_AUTHENTICATED,
+                            f"Kerberos TGS rejected: {tgs_result.get('error')}")
+        ap_t0 = time.perf_counter()
+        ap_result = self.kerberos_identity_service.verify_ticket(
+            tgs_result["st"], cfg.KERBEROS_IDENTITY_SERVICE)
+        ap_ms = round((time.perf_counter() - ap_t0) * 1000.0, 2)
+        if not ap_result.get("ok"):
+            raise api_error(E_NOT_AUTHENTICATED,
+                            f"Kerberos AP rejected: {ap_result.get('error')}")
+        krb_client.store_st(tgs_result["st"])
+        s.kerberos_client = krb_client
+        s.tgt_ticket_id = as_result["tgt"]["ticket_id"]
+        s.identity_ticket_id = tgs_result["st"]["ticket_id"]
         # image 模式缓存探针供后续 MCP 用户签名（仅内存、会话生命周期）
         if self.bio.mode == "image":
             s.last_probe = probe
-        tgt_ticket_id = nonce.hex()[:16]
+        tgt_ticket_id = s.identity_ticket_id
         ctx = self.kdc.auth_context.issue(s.user_did, tgt_ticket_id,
                                           auth["evidence"]["evidence_id"])
         if not self.kdc.register_user_context(ctx):
@@ -384,6 +501,11 @@ class ServerRuntime:
         return {"ok": True, "state": s.state, "session_token": token,
                 "token_type": "Bearer", "expires_in": int(cfg.SESSION_TOKEN_TTL),
                 "biometric_gate_passed": True,
+                "kerberos": {"tgt_ticket_id": s.tgt_ticket_id,
+                             "identity_ticket_id": s.identity_ticket_id,
+                             "integrity": "SM4-CBC+HMAC-SM3",
+                             "as_ms": as_ms, "tgs_ms": tgs_ms,
+                             "ap_ms": ap_ms},
                 "authenticate_ms": ms, "simulated": True}
 
     def logout(self, session_id: str) -> dict:
@@ -495,41 +617,306 @@ class ServerRuntime:
                 "cached": cached}
 
     # ------------------------------------------------------------------
+    # P2P安全隧道：准入后执行SM9密钥协商并由SM4/HMAC-SM3保护帧
+    # ------------------------------------------------------------------
+    def request_tunnel(self, session_id: str) -> dict:
+        s = self._session(session_id)
+        if s.session_credential is None or not s.admission_id:
+            raise api_error(E_ADMISSION_REQUIRED)
+        if not verify_session_credential(
+                self.sm9, s.session_credential,
+                trusted_kdc_did=self.kdc.kdc_did):
+            raise api_error(E_ADMISSION_REQUIRED,
+                            "session admission credential invalid")
+        if s.tunnel and s.tunnel.get("active"):
+            return self._tunnel_result(s, cached=True)
+
+        peer_did = self.relay.relay_did
+        initiator = Tunnel(self.sm9, s.agent_did, peer_did)
+        responder = Tunnel(self.sm9, peer_did, s.agent_did)
+        t0 = time.perf_counter()
+        with self._sec_lock:
+            state, r_init = initiator.handshake_initiator()
+            r_resp, key_responder = responder.handshake_responder(r_init)
+            key_initiator = initiator.handshake_finish(state, r_resp)
+        if key_initiator != key_responder:
+            raise api_error(E_TUNNEL_REQUIRED, "SM9 key confirmation failed")
+        tunnel_id = f"tun-{secrets.token_hex(12)}"
+        exp = min(float(s.session_credential.get("exp", time.time())),
+                  time.time() + cfg.TICKET_TTL)
+        s.tunnel = {
+            "tunnel_id": tunnel_id,
+            "peer_did": peer_did,
+            "active": True,
+            "created_at": time.time(),
+            "expires_at": exp,
+            "key_fingerprint": sm3(key_initiator).hex()[:24],
+            "initiator": initiator,
+            "responder": responder,
+            "next_seq": 1,
+            "handshake_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+        self._audit(f"tunnel:{tunnel_id}", "network.tunnel.establish",
+                    "success", s=s, ticket_id=s.parent_ticket_id,
+                    detail={"peer_did": peer_did,
+                            "handshake_ms": s.tunnel["handshake_ms"],
+                            "cipher": "SM9-KEX+SM4-CBC+HMAC-SM3"})
+        return self._tunnel_result(s)
+
+    def _active_tunnel(self, s: Session) -> dict:
+        tunnel = s.tunnel
+        if not tunnel or not tunnel.get("active"):
+            raise api_error(E_TUNNEL_REQUIRED)
+        if time.time() > float(tunnel.get("expires_at", 0)):
+            tunnel["active"] = False
+            raise api_error(E_TUNNEL_EXPIRED)
+        if not verify_session_credential(
+                self.sm9, s.session_credential,
+                trusted_kdc_did=self.kdc.kdc_did):
+            tunnel["active"] = False
+            raise api_error(E_TUNNEL_EXPIRED,
+                            "parent admission credential expired")
+        return tunnel
+
+    def _tunnel_result(self, s: Session, cached: bool = False) -> dict:
+        t = self._active_tunnel(s)
+        return {"ok": True, "tunnel_id": t["tunnel_id"],
+                "peer_did": t["peer_did"], "active": True,
+                "expires_at": t["expires_at"],
+                "key_fingerprint": t["key_fingerprint"],
+                "key_confirmation": True,
+                "cipher_suite": "SM9-KEX+SM4-CBC+HMAC-SM3",
+                "transport": "simulated-p2p-overlay",
+                "handshake_ms": t["handshake_ms"], "cached": cached}
+
+    def tunnel_frame(self, session_id: str, payload: bytes,
+                     dst_vaddr: str = "10.200.0.254") -> dict:
+        s = self._session(session_id)
+        t = self._active_tunnel(s)
+        if not isinstance(payload, (bytes, bytearray)) or len(payload) > 65536:
+            raise api_error(E_INVALID_REQUEST,
+                            "payload must be bytes and no larger than 64 KiB")
+        seq = int(t["next_seq"])
+        t0 = time.perf_counter()
+        frame = t["initiator"].frame_encrypt(bytes(payload), dst_vaddr, seq)
+        recv_addr, plain, recv_seq = t["responder"].frame_decrypt(frame)
+        t["next_seq"] = seq + 1
+        ms = round((time.perf_counter() - t0) * 1000.0, 3)
+        ok_ = plain == bytes(payload) and recv_seq == seq
+        self._audit(f"tunnel:{t['tunnel_id']}", "network.frame",
+                    "success" if ok_ else "failed", s=s,
+                    detail={"seq": seq, "plain_bytes": len(payload),
+                            "frame_bytes": len(frame), "elapsed_ms": ms})
+        return {"ok": ok_, "tunnel_id": t["tunnel_id"], "seq": seq,
+                "dst_vaddr": recv_addr, "plain_bytes": len(payload),
+                "frame_bytes": len(frame), "payload_digest": sm3(plain).hex(),
+                "elapsed_ms": ms}
+
+    def close_tunnel(self, session_id: str, tunnel_id: str) -> dict:
+        s = self._session(session_id)
+        t = self._active_tunnel(s)
+        if t["tunnel_id"] != tunnel_id:
+            raise api_error(("NOT_FOUND", "tunnel not found", 404, False))
+        t["active"] = False
+        self._audit(f"tunnel:{tunnel_id}", "network.tunnel.close",
+                    "success", s=s)
+        return {"ok": True, "tunnel_id": tunnel_id, "active": False}
+
+    # ------------------------------------------------------------------
     # MCP grant（双票据授权链的持久授权记录）
     # ------------------------------------------------------------------
+    def create_task_authorization(self, session_id: str, purpose: str,
+                                  tools: Optional[List[str]] = None,
+                                  resources: Optional[List[str]] = None,
+                                  actions: Optional[List[str]] = None,
+                                  max_data_level: str = "",
+                                  ttl: Optional[float] = None,
+                                  task_id: str = "") -> dict:
+        """由生物门控人员私钥签发Human→Agent任务授权。"""
+        s = self._session(session_id)
+        self._active_tunnel(s)
+        ttl = float(ttl) if ttl is not None else cfg.TASK_AUTH_TTL
+        if not s.agent_did:
+            raise api_error(E_NOT_AUTHENTICATED, "agent registration required")
+        req_tools = list(dict.fromkeys(tools or
+                                       ["system.status", "protected.echo"]))
+        unknown = [t for t in req_tools if self.registry.get(t) is None]
+        if unknown:
+            raise api_error(E_TOOL_UNKNOWN, f"unknown tools: {unknown}")
+        req_resources = list(dict.fromkeys(resources or [
+            self.registry.meta(t)["x-default-resource"] for t in req_tools]))
+        policies = []
+        for rid in req_resources:
+            policy = self.resource_catalog.get(rid)
+            if policy is None:
+                raise api_error(E_RESOURCE_UNKNOWN, details={"resource_id": rid})
+            policies.append(policy)
+        requested_level = normalize_level(max_data_level or max(
+            (p.level for p in policies),
+            key=lambda x: ("general", "important", "core").index(x)))
+        if not within_clearance(requested_level, s.human_clearance):
+            raise api_error(E_DATA_LEVEL_DENIED,
+                            details={"requested": requested_level,
+                                     "clearance": s.human_clearance})
+        for p in policies:
+            if not within_clearance(p.level, requested_level):
+                raise api_error(E_DATA_LEVEL_DENIED,
+                                details={"resource_id": p.resource_id,
+                                         "resource_level": p.level,
+                                         "task_max": requested_level})
+            if not set(p.tools).intersection(req_tools):
+                raise api_error(E_TOOL_NOT_PERMITTED,
+                                "resource has no permitted tool in task")
+        auth = new_task_authorization(
+            s.user_did, s.agent_did, purpose, req_tools,
+            actions or ["read"], req_resources, requested_level,
+            ttl=max(1.0, min(float(ttl), cfg.TICKET_TTL)), task_id=task_id)
+        probe = self._probe_provider(s)()
+        with self._sec_lock:
+            signed = self.tee.sign_digest_after_rep(
+                s.user_did, probe, task_digest(auth))
+        if not signed.get("ok"):
+            raise api_error(E_TASK_AUTH_REQUIRED,
+                            "biometric-gated human signature failed")
+        auth["human_signature"] = signed["signature"].hex()
+        if not verify_task_authorization(self.sm9, auth, s.user_did,
+                                         s.agent_did):
+            raise api_error(E_TASK_AUTH_REQUIRED,
+                            "task authorization signature invalid")
+        s.task_authorizations[auth["task_auth_id"]] = auth
+        s.active_task_auth_id = auth["task_auth_id"]
+        self._audit(f"task:{auth['task_id']}", "task.authorize", "success",
+                    s=s, detail={
+                        "task_auth_id": auth["task_auth_id"],
+                        "human_did": s.user_did, "agent_did": s.agent_did,
+                        "tools": req_tools, "resources": req_resources,
+                        "max_data_level": requested_level})
+        return {"ok": True, **auth}
+
+    def _active_task_auth(self, s: Session, task_auth_id: str = "") -> dict:
+        aid = task_auth_id or s.active_task_auth_id
+        auth = s.task_authorizations.get(aid)
+        if auth is None or not verify_task_authorization(
+                self.sm9, auth, s.user_did, s.agent_did):
+            raise api_error(E_TASK_AUTH_REQUIRED)
+        return auth
+
+    def plan_task(self, session_id: str, task_auth_id: str,
+                  task_text: str, replay_candidate: Optional[dict] = None
+                  ) -> dict:
+        """LLM只提出候选调用；可信策略独立给出允许/拒绝决定。"""
+        s = self._session(session_id)
+        self._active_tunnel(s)
+        auth = self._active_task_auth(s, task_auth_id)
+        catalog = []
+        for name in auth["tools"]:
+            meta = self.registry.meta(name)
+            if meta:
+                catalog.append({
+                    "name": meta["name"],
+                    "description": meta.get("description", ""),
+                    "inputSchema": meta.get("inputSchema", {}),
+                    "resource_id": meta.get("x-default-resource", ""),
+                })
+        try:
+            planned = self.planner.plan(task_text, catalog,
+                                        replay_candidate=replay_candidate)
+        except PlannerError as e:
+            raise api_error(E_PLANNER_UNAVAILABLE, str(e)) from e
+        c = planned["candidate"]
+        resource = self.resource_catalog.get(c["resource_id"])
+        reasons = []
+        if c["tool"] not in auth["tools"]:
+            reasons.append("tool_out_of_task")
+        if c["action"] not in auth["actions"]:
+            reasons.append("action_out_of_task")
+        if c["resource_id"] not in auth["resources"]:
+            reasons.append("resource_out_of_task")
+        if resource is None:
+            reasons.append("resource_unknown")
+        elif c["tool"] not in resource.tools:
+            reasons.append("tool_resource_mismatch")
+        elif not within_clearance(resource.level, auth["max_data_level"]) or \
+                not within_clearance(resource.level, s.human_clearance):
+            reasons.append("data_level_denied")
+        allowed = not reasons
+        decision = "allow" if allowed else "deny"
+        self._audit(f"task:{auth['task_id']}", "agent.plan", decision,
+                    s=s, detail={
+                        "task_auth_id": auth["task_auth_id"],
+                        "llm_mode": planned["llm_mode"],
+                        "model": planned["model"],
+                        "prompt_hash": planned["prompt_hash"],
+                        "output_hash": planned["output_hash"],
+                        "candidate_tool": c["tool"],
+                        "candidate_resource": c["resource_id"],
+                        "reasons": reasons,
+                        "planning_ms": planned["planning_ms"]})
+        return {"ok": True, **planned, "policy_decision": decision,
+                "allowed": allowed, "reasons": reasons,
+                "task_id": auth["task_id"],
+                "task_auth_id": auth["task_auth_id"]}
+
     def request_grant(self, session_id: str,
                       tools: Optional[List[str]] = None,
-                      ttl: float = 0.0) -> dict:
+                      ttl: float = 0.0,
+        task_auth_id: str = "") -> dict:
         s = self._session(session_id)
-        if s.session_credential is None or \
-                s.rank < _STATE_ORDER[ST_ADMITTED]:
+        if s.session_credential is None or not s.admission_id:
             raise api_error(E_ADMISSION_REQUIRED,
                             "network admission required before mcp grant")
-        req_tools = [t for t in (tools or []) if t] or self.registry.names()
+        self._active_tunnel(s)
+        auth = self._active_task_auth(s, task_auth_id)
+        req_tools = [t for t in (tools or []) if t] or list(auth["tools"])
         unknown = [t for t in req_tools if t not in self.registry.names()]
         if unknown:
             raise api_error(E_TOOL_UNKNOWN, f"unknown tools: {unknown}",
                             details={"tools": unknown})
-        claims = {"tools": req_tools, "actions": ["read"]}
+        if not set(req_tools).issubset(set(auth["tools"])):
+            raise api_error(E_TOOL_NOT_PERMITTED,
+                            "grant tools exceed human task authorization")
+        claims = {
+            "tools": req_tools, "actions": list(auth["actions"]),
+            "resources": list(auth["resources"]),
+            "max_data_level": auth["max_data_level"],
+            "task_id": auth["task_id"],
+            "task_auth_id": auth["task_auth_id"],
+            "human_did": s.user_did, "agent_did": s.agent_did,
+        }
         # 试签发验证整条授权链可用（票据即弃，不进入重放缓存）
         with self._sec_lock:
-            access = self.kdc.issue_dual_access(
+            access = self.kdc.issue_mcp_access(
                 s.agent_did, s.user_did, s.session_credential, cfg.SERVICE_ID,
-                self._netperm(), claims)
+                self._netperm(), claims, require_data_ticket=False)
         if access is None:
             raise api_error(E_GRANT_REQUIRED, "dual st issuance denied")
         cred_exp = float(s.session_credential.get("exp", 0))
-        expires_at = min(cred_exp, time.time() + (ttl or cfg.TICKET_TTL)) \
+        expires_at = min(cred_exp, float(auth["expires_at"]),
+                         time.time() + (ttl or cfg.TICKET_TTL)) \
             if cred_exp else time.time() + (ttl or cfg.TICKET_TTL)
         grant_id = f"g-{uuid.uuid4().hex[:20]}"
         s.grant = {"grant_id": grant_id, "tools": req_tools,
+                   "actions": list(auth["actions"]),
+                   "resources": list(auth["resources"]),
+                   "max_data_level": auth["max_data_level"],
+                   "task_id": auth["task_id"],
+                   "task_auth_id": auth["task_auth_id"],
                    "expires_at": expires_at, "revoked": False}
         if self.db is not None:
             self.db.insert_grant(grant_id, s.session_id, claims, expires_at)
         self._audit(f"grant:{grant_id}", "mcp.grant", "success", s=s,
-                    detail={"tools": req_tools, "expires_at": expires_at})
+                    detail={"tools": req_tools,
+                            "task_auth_id": auth["task_auth_id"],
+                            "resources": auth["resources"],
+                            "max_data_level": auth["max_data_level"],
+                            "expires_at": expires_at})
         return {"ok": True, "grant_id": grant_id, "tools": req_tools,
-                "actions": ["read"], "service": cfg.SERVICE_ID,
+                "actions": list(auth["actions"]),
+                "resources": list(auth["resources"]),
+                "max_data_level": auth["max_data_level"],
+                "task_id": auth["task_id"],
+                "task_auth_id": auth["task_auth_id"],
+                "service": cfg.SERVICE_ID,
                 "expires_at": expires_at}
 
     def get_grant(self, grant_id: str) -> dict:
@@ -539,7 +926,11 @@ class ServerRuntime:
             if g and g["grant_id"] == grant_id:
                 return {"ok": True, "grant_id": grant_id,
                         "session_id": s.session_id, "tools": g["tools"],
-                        "actions": ["read"],
+                        "actions": g.get("actions", ["read"]),
+                        "resources": g.get("resources", []),
+                        "max_data_level": g.get("max_data_level", "general"),
+                        "task_id": g.get("task_id", ""),
+                        "task_auth_id": g.get("task_auth_id", ""),
                         "expires_at": g["expires_at"],
                         "revoked": bool(g["revoked"] or
                                         (rec or {}).get("revoked_at"))}
@@ -617,6 +1008,7 @@ class ServerRuntime:
     def _mcp_tools_call(self, s: Session, msg: dict) -> dict:
         if not s.mcp_initialized:
             raise api_error(E_MCP_NOT_INITIALIZED)
+        self._active_tunnel(s)
         params = msg.get("params") or {}
         name = params.get("name", "")
         arguments = params.get("arguments") or {}
@@ -635,6 +1027,7 @@ class ServerRuntime:
                                 "duplicate jsonrpc request id")
 
         g = self._active_grant(s)
+        task_auth = self._active_task_auth(s, g.get("task_auth_id", ""))
         if name not in self.registry.names():
             REGISTRY.counter("v9_mcp_unknown_tool_total",
                              "unknown tool calls")
@@ -643,6 +1036,30 @@ class ServerRuntime:
             REGISTRY.counter("v9_mcp_perm_denied_total",
                              "permission denials")
             raise api_error(E_TOOL_NOT_PERMITTED, details={"tool": name})
+
+        tool_meta = self.registry.meta(name) or {}
+        resource_id = str(arguments.get("resource_id") or
+                          tool_meta.get("x-default-resource", ""))
+        resource = self.resource_catalog.get(resource_id)
+        if resource is None:
+            raise api_error(E_RESOURCE_UNKNOWN,
+                            details={"resource_id": resource_id})
+        if name not in resource.tools or resource_id not in g.get("resources", []):
+            raise api_error(E_TOOL_NOT_PERMITTED,
+                            "tool/resource outside delegated task",
+                            details={"tool": name, "resource_id": resource_id})
+        data_level = resource.level
+        if not within_clearance(data_level, s.human_clearance) or \
+                not within_clearance(data_level, g.get("max_data_level",
+                                                       "general")):
+            raise api_error(E_DATA_LEVEL_DENIED,
+                            details={"resource_id": resource_id,
+                                     "data_level": data_level,
+                                     "clearance": s.human_clearance})
+        if resource_id not in task_auth.get("resources", []) or \
+                name not in task_auth.get("tools", []):
+            raise api_error(E_TASK_AUTH_REQUIRED,
+                            "call exceeds signed human task authorization")
 
         # image 模式：tools/call 必须携带新鲜生物探针
         probe_imgs = params.get("_probe_images_b64")
@@ -654,7 +1071,21 @@ class ServerRuntime:
             except BiometricModeError as e:
                 raise api_error(E_BIOMETRIC_MODE_UNAVAILABLE, str(e)) from e
 
-        cmd = {"tool": name, "action": "read", "args": arguments}
+        args_digest = sm3(json.dumps(arguments, ensure_ascii=False,
+                                     sort_keys=True,
+                                     separators=(",", ":")).encode()).hex()
+        call_claims = {
+            "tools": [name], "actions": ["read"],
+            "resources": [resource_id], "data_level": data_level,
+            "task_id": task_auth["task_id"],
+            "task_auth_id": task_auth["task_auth_id"],
+            "grant_id": g["grant_id"], "args_digest": args_digest,
+        }
+        cmd = {"tool": name, "action": "read", "args": arguments,
+               "resource_id": resource_id, "data_level": data_level,
+               "task_id": task_auth["task_id"],
+               "task_auth_id": task_auth["task_auth_id"],
+               "grant_id": g["grant_id"], "args_digest": args_digest}
         t0 = time.perf_counter()
         try:
             agent = MCPAgent(s.device.device_id, s.user_id, self.sm9,
@@ -663,16 +1094,29 @@ class ServerRuntime:
                                  self.tee, s.user_did,
                                  self._probe_provider(s)))
             with self._sec_lock:
-                agent.obtain_tickets(cfg.SERVICE_ID, self._netperm(),
-                                     {"tools": g["tools"], "actions": ["read"]},
-                                     s.session_credential)
-                msg_req, headers = agent.build_request(cmd)
+                agent.obtain_tickets(
+                    cfg.SERVICE_ID, self._netperm(), call_claims,
+                    s.session_credential,
+                    require_data_ticket=requires_data_ticket(data_level))
+                msg_req, headers = agent.build_request(
+                    cmd, ctx={"session": s.session_id,
+                              "task_auth_id": task_auth["task_auth_id"],
+                              "task_signature": task_auth["human_signature"],
+                              "grant_id": g["grant_id"],
+                              "tunnel_id": s.tunnel["tunnel_id"]})
                 self._mcp_ctx.ctx = {
                     "node_id": self.node_id, "session_id": s.session_id,
                     "pair_id": agent.st_net.get("pair_id", ""),
                     "now": time.time(), "db": self.db,
                     "trace_id": trace_id}
-                resp = self.mcp.handle_call(msg_req, headers)
+                resp = self.mcp.handle_call(
+                    msg_req, headers,
+                    expected_policy={"data_level": data_level,
+                                     "claims": call_claims})
+        except RuntimeError as e:
+            # obtain_tickets 拒绝（agent 未注册 / 绑定错 / 准入凭证失效）
+            # 属于可预期的授权链失败，转结构化错误而非 500。
+            raise api_error(E_ADMISSION_REQUIRED, str(e)) from e
         finally:
             self._mcp_ctx.ctx = None
         ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -686,6 +1130,9 @@ class ServerRuntime:
             if stage in ("st_net", "st_data") and \
                     err.get("message") == "replay_detected":
                 code = "NONCE_REPLAY"
+            elif stage == "st_data" and \
+                    err.get("message") == "data_ticket_required":
+                code = E_DATA_TICKET_REQUIRED[0]
             elif stage in ("st_net", "st_data"):
                 code = "TICKET_EXPIRED"
             elif stage == "perm":
@@ -701,33 +1148,52 @@ class ServerRuntime:
             raise api_error((code, err.get("message", "rejected"), 403, False),
                             stage=stage)
 
-        st_data_id = agent.st_data["ticket_id"]
+        st_net_id = agent.st_net["ticket_id"]
+        st_data_id = agent.st_data["ticket_id"] if agent.st_data else ""
         pair_id = agent.st_net.get("pair_id", "")
         REGISTRY.counter("v9_mcp_calls_ok_total", "successful mcp calls")
         REGISTRY.observe("v9_mcp_latency_seconds", ms / 1000.0,
                          "mcp call latency")
         if self.db is not None:
             now = time.time()
-            self.db.insert_ticket(agent.st_net["ticket_id"], s.session_id,
+            self.db.insert_ticket(st_net_id, s.session_id,
                                   kind="st_net", pair_id=pair_id,
                                   parent_ticket_id=s.parent_ticket_id,
                                   expires_at=now + cfg.TICKET_TTL,
                                   status="consumed")
-            self.db.insert_ticket(st_data_id, s.session_id, kind="st_data",
-                                  pair_id=pair_id,
-                                  parent_ticket_id=s.parent_ticket_id,
-                                  expires_at=now + cfg.TICKET_TTL,
-                                  status="consumed")
-            self._audit(f"ticket:{st_data_id}", "mcp.call", "success", s=s,
-                        ticket_id=st_data_id,
-                        detail={"tool": name, "pair_id": pair_id, "ms": ms})
+            if st_data_id:
+                self.db.insert_ticket(st_data_id, s.session_id, kind="st_data",
+                                      pair_id=pair_id,
+                                      parent_ticket_id=s.parent_ticket_id,
+                                      expires_at=now + cfg.TICKET_TTL,
+                                      status="consumed")
+            audit_ticket_id = st_data_id or st_net_id
+            self._audit(f"ticket:{audit_ticket_id}", "mcp.call", "success",
+                        s=s, ticket_id=audit_ticket_id,
+                        detail={"tool": name, "resource_id": resource_id,
+                                "data_level": data_level,
+                                "task_id": task_auth["task_id"],
+                                "task_auth_id": task_auth["task_auth_id"],
+                                "grant_id": g["grant_id"],
+                                "tunnel_id": s.tunnel["tunnel_id"],
+                                "network_ticket_id": st_net_id,
+                                "data_ticket_id": st_data_id or None,
+                                "pair_id": pair_id, "ms": ms})
         result = resp.get("result", {})
         result["meta"] = {
             "request_id": rpc_id,
             "trace_id": trace_id,
-            "ticket_id": st_data_id,
+            "ticket_id": st_data_id or st_net_id,
+            "network_ticket_id": st_net_id,
+            "data_ticket_id": st_data_id or None,
             "pair_id": pair_id,
-            "audit_chain_scope": f"ticket:{st_data_id}",
+            "task_id": task_auth["task_id"],
+            "task_auth_id": task_auth["task_auth_id"],
+            "grant_id": g["grant_id"],
+            "resource_id": resource_id,
+            "data_level": data_level,
+            "tunnel_id": s.tunnel["tunnel_id"],
+            "audit_chain_scope": f"ticket:{st_data_id or st_net_id}",
             "owner_node": self.node_id,
             "elapsed_ms": ms,
         }
@@ -753,7 +1219,16 @@ class ServerRuntime:
         r = self.request_admission(session_id)
         steps.append({"step": "network.admission", "ok": True,
                       "admission_id": r["admission_id"]})
-        r = self.request_grant(session_id, tools=tools)
+        r = self.request_tunnel(session_id)
+        steps.append({"step": "network.tunnel", "ok": True,
+                      "tunnel_id": r["tunnel_id"]})
+        task = self.create_task_authorization(
+            session_id, purpose="bootstrap delegated MCP task",
+            tools=tools or ["system.status", "protected.echo"])
+        steps.append({"step": "task.authorize", "ok": True,
+                      "task_auth_id": task["task_auth_id"]})
+        r = self.request_grant(session_id, tools=tools,
+                               task_auth_id=task["task_auth_id"])
         steps.append({"step": "mcp.grant", "ok": True,
                       "grant_id": r["grant_id"]})
         info = self.session_info(session_id)
@@ -763,7 +1238,8 @@ class ServerRuntime:
                 "summary": {k: info[k] for k in
                             ("session_id", "trace_id", "user_did",
                              "agent_did", "admission_id", "vaddr",
-                             "parent_ticket_id", "grant_id", "grant_tools",
+                             "parent_ticket_id", "tunnel_id", "task_auth_id",
+                             "grant_id", "grant_tools",
                              "owner_node")}}
 
     # ------------------------------------------------------------------

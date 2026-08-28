@@ -1,0 +1,62 @@
+
+> @v9/client-sdk@1.0.0 test
+> node --test tests/*.mjs
+
+TAP version 13
+# Subtest: MemorySessionStorage roundtrip
+ok 1 - MemorySessionStorage roundtrip
+  ---
+  duration_ms: 1.184006
+  type: 'test'
+  ...
+# Subtest: WebStorageSessionStorage works over StorageLike
+ok 2 - WebStorageSessionStorage works over StorageLike
+  ---
+  duration_ms: 0.225651
+  type: 'test'
+  ...
+# Subtest: bootstrap stores session and propagates bearer token + trace id
+ok 3 - bootstrap stores session and propagates bearer token + trace id
+  ---
+  duration_ms: 4.669393
+  type: 'test'
+  ...
+# Subtest: tools/list and tools/call through MCP with meta extraction
+ok 4 - tools/list and tools/call through MCP with meta extraction
+  ---
+  duration_ms: 1.775735
+  type: 'test'
+  ...
+# Subtest: structured error parsing keeps stable code and trace
+ok 5 - structured error parsing keeps stable code and trace
+  ---
+  duration_ms: 0.541304
+  type: 'test'
+  ...
+# Subtest: retry rules: GET retries with backoff; bare POST never retries
+ok 6 - retry rules: GET retries with backoff; bare POST never retries
+  ---
+  duration_ms: 403.828029
+  type: 'test'
+  ...
+# Subtest: timeout aborts hanging upstream
+ok 7 - timeout aborts hanging upstream
+  ---
+  duration_ms: 30.139194
+  type: 'test'
+  ...
+# Subtest: session expiry clears local state
+ok 8 - session expiry clears local state
+  ---
+  duration_ms: 0.920857
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 553.220912

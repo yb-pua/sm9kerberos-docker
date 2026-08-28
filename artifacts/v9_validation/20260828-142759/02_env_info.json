@@ -1,0 +1,11 @@
+{
+  "ts": "2026-08-28T15:44:39+0800",
+  "python": "3.14.6",
+  "os": "Linux 7.1.8-200.fc44.x86_64",
+  "gateway": "http://localhost:8000",
+  "docker_version": "29.7.2",
+  "compose_version": "5.5.0",
+  "git_head": "13201e2",
+  "image_v9_platform": "sha256:0c5c724a132ed32a3223d7a9cff4724c88dc4f1ad3c450393ea85a9b31fe9030 2026-08-28T14:22:53.679419998+08:00",
+  "image_v9_reference_client": "sha256:8202128f0f19c3f002d5b36af2b989e7f5c2065497598fb03d026d8fd8b587f9 2026-08-24T11:08:52.269279545+08:00"
+}

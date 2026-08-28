@@ -1,0 +1,1 @@
+{"total": 26, "passed": 26, "failed": 0, "all_passed": true, "out": "artifacts/v9_validation/20260828-102218/paper_api_matrix"}

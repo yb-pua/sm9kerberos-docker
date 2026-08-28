@@ -26,12 +26,13 @@ def build_tools_call(req_id: str, tool: str, args: dict,
     }
 
 
-def inject_tickets(msg: dict, st_data: dict, st_net: dict) -> Dict[str, str]:
-    """B 头部注入：返回头部字典（双 ST 序列化为 JSON）。"""
-    return {
-        HEADER_ST_DATA: json.dumps(st_data, sort_keys=True),
-        HEADER_ST_NET: json.dumps(st_net, sort_keys=True),
-    }
+def inject_tickets(msg: dict, st_data: Optional[dict],
+                   st_net: dict) -> Dict[str, str]:
+    """始终注入网络票据；数据票据仅在策略要求时存在。"""
+    headers = {HEADER_ST_NET: json.dumps(st_net, sort_keys=True)}
+    if st_data is not None:
+        headers[HEADER_ST_DATA] = json.dumps(st_data, sort_keys=True)
+    return headers
 
 
 def parse_request(msg: dict, headers: Dict[str, str]) -> dict:

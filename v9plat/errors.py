@@ -73,6 +73,10 @@ E_DEVICE_ALREADY_REGISTERED = (
 E_ADMISSION_REQUIRED = ("ADMISSION_REQUIRED",
                         "network admission required before this operation",
                         409, False)
+E_TUNNEL_REQUIRED = ("TUNNEL_REQUIRED",
+                     "an active admitted P2P tunnel is required",
+                     409, False)
+E_TUNNEL_EXPIRED = ("TUNNEL_EXPIRED", "P2P tunnel expired", 401, False)
 E_GRANT_REQUIRED = ("GRANT_REQUIRED",
                     "mcp grant required or expired for this session",
                     409, False)
@@ -89,6 +93,17 @@ E_TOOL_NOT_PERMITTED = ("TOOL_NOT_PERMITTED",
 E_ACTION_NOT_PERMITTED = ("ACTION_NOT_PERMITTED",
                           "action not permitted by grant claims", 403, False)
 E_TOOL_UNKNOWN = ("TOOL_UNKNOWN", "unknown tool", 404, False)
+E_RESOURCE_UNKNOWN = ("RESOURCE_UNKNOWN", "resource not found", 404, False)
+E_DATA_LEVEL_DENIED = ("DATA_LEVEL_DENIED",
+                       "requested data level exceeds delegated clearance",
+                       403, False)
+E_DATA_TICKET_REQUIRED = ("DATA_TICKET_REQUIRED",
+                          "important/core data requires a data ticket",
+                          403, False)
+E_TASK_AUTH_REQUIRED = ("TASK_AUTH_REQUIRED",
+                        "valid human task authorization required", 403, False)
+E_PLANNER_UNAVAILABLE = ("PLANNER_UNAVAILABLE",
+                         "LLM planner is disabled or unavailable", 503, True)
 E_MCP_NOT_INITIALIZED = ("MCP_NOT_INITIALIZED",
                          "mcp session not initialized", 409, False)
 E_INVALID_REQUEST = ("INVALID_REQUEST", "malformed request", 400, False)

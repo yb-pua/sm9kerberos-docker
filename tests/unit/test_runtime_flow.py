@@ -12,7 +12,11 @@ def flow(runtime):
     v = runtime.verify_biometric(sid)
     runtime.register_device(sid)
     runtime.request_admission(sid)
-    runtime.request_grant(sid)
+    runtime.request_tunnel(sid)
+    task = runtime.create_task_authorization(
+        sid, "unit-test delegated task",
+        tools=["system.status", "protected.echo"])
+    runtime.request_grant(sid, task_auth_id=task["task_auth_id"])
     return runtime, sid, v["session_token"]
 
 
@@ -47,8 +51,8 @@ class TestFullFlow:
         lst = rt.mcp_handle(sid, {"jsonrpc": "2.0", "id": "i2",
                                   "method": "tools/list"})
         names = [t["name"] for t in lst["result"]["tools"]]
-        assert {"system.status", "protected.echo",
-                "audit.query_self"} <= set(names)
+        assert {"system.status", "protected.echo"} <= set(names)
+        assert "audit.query_self" not in names
 
     def test_mcp_tools_call_success(self, flow):
         rt, sid, _ = flow
@@ -71,7 +75,7 @@ class TestFullFlow:
         sid = r["session_id"]
         out = rt.bootstrap(sid)
         assert out["ok"] is True
-        assert len(out["steps"]) == 5
+        assert len(out["steps"]) == 7
         rt.mcp_handle(sid, {"jsonrpc": "2.0", "id": "x1",
                             "method": "initialize"})
         resp = rt.mcp_handle(sid, {
@@ -85,7 +89,8 @@ class TestFullFlow:
         events = rt.audit_events(session_id=sid)
         types = {e["event_type"] for e in events}
         assert {"biometric.enroll", "auth.verify", "device.register",
-                "network.admission", "mcp.call"} <= types
+                "network.admission", "network.tunnel.establish",
+                "task.authorize", "mcp.call"} <= types
 
     def test_bootstrap_one_shot(self, runtime):
         r = runtime.create_session("carol", "carol")
@@ -214,7 +219,10 @@ class TestRuntimeTools:
             lambda args, ctx: {"ok": True, "hello": args.get("who", "?"),
                                "node": ctx.get("node_id", "")},
             "extension tool demo")
-        rt.request_grant(sid, tools=["custom.hello"])
+        task = rt.create_task_authorization(
+            sid, "custom extension task", tools=["custom.hello"])
+        rt.request_grant(sid, tools=["custom.hello"],
+                         task_auth_id=task["task_auth_id"])
         rt.mcp_handle(sid, {"jsonrpc": "2.0", "id": "e0",
                             "method": "initialize"})
         resp = rt.mcp_handle(sid, {

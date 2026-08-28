@@ -1,0 +1,4 @@
+case_id,expected,actual,passed
+P1-invalid-st-net,signature_invalid,signature_invalid,True
+P2-frame-mac-tamper,integrity check failed,integrity check failed,True
+P3-frame-replay,frame_replay,frame_replay,True

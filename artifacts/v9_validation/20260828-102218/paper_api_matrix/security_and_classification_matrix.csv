@@ -1,0 +1,27 @@
+case_id,expected_status,actual_status,expected_code,actual_code,latency_ms,passed,evidence
+A1-enroll,200,200,OK,OK,0,True,{}
+A1-human-auth,200,200,OK,OK,0,True,{}
+A2-kerberos-tgt,200,200,OK,OK,0,True,{}
+A3-identity-ap,200,200,OK,OK,0,True,{}
+A4-device-register,200,200,OK,OK,0,True,{}
+A4-node-admission,200,200,OK,OK,0,True,{}
+A5-sm9-key-agreement,200,200,OK,OK,0,True,{}
+A6-key-fingerprint-consistent,200,200,OK,OK,0,True,{}
+A7-sm4-tunnel-frame,200,200,OK,OK,0,True,{}
+A8-human-task-authorization,200,200,OK,OK,0,True,{}
+A9-agent-grant,200,200,OK,OK,0,True,{}
+A10-general-no-data-ticket,200,200,OK,OK,3186.282,True,"{""audit_chain_scope"": ""ticket:8aa55271bde13af06bacac0b814c9be3"", ""data_level"": ""general"", ""data_ticket_id"": null, ""elapsed_ms"": 2212.87, ""grant_id"": ""g-9ae7e40a1ff84fcbaf2c"", ""network_ticket_id"": ""8aa55271bde13af06bacac0b814c9be3"", ""owner_node"": ""e0129cfe4b74"", ""pair_id"": ""ae11158f4dd258de08c92eb4b1946672"", ""request_id"": ""general-1"", ""resource_id"": ""general:status"", ""task_auth_id"": ""ta-aaf1661c380c4ab69534"", ""task_id"": ""task-adf72566f3e54a15973f"", ""ticket_id"": ""8aa55271bde13af06bacac0b814c9be3"", ""trace_id"": ""t-736ec54b441f8d28"", ""tunnel_id"": ""tun-54b1684085c629db8dfc5123""}"
+A11-important-data-ticket,200,200,OK,OK,3890.139,True,"{""audit_chain_scope"": ""ticket:180ffbc0c9dd294a78d9e34160e1b334"", ""data_level"": ""important"", ""data_ticket_id"": ""180ffbc0c9dd294a78d9e34160e1b334"", ""elapsed_ms"": 2904.15, ""grant_id"": ""g-0484df15eca54eedade7"", ""network_ticket_id"": ""003ef463b82f4c3e1956fda38a9f0b5c"", ""owner_node"": ""e0129cfe4b74"", ""pair_id"": ""efcc738763dde3e3806feda025c178a1"", ""request_id"": ""important-1"", ""resource_id"": ""important:records"", ""task_auth_id"": ""ta-aa51ae8ef8f9423ca66e"", ""task_id"": ""task-f4f3812a2ad94027afd0"", ""ticket_id"": ""180ffbc0c9dd294a78d9e34160e1b334"", ""trace_id"": ""t-10ad8987e1657ca3"", ""tunnel_id"": ""tun-312b807dc9ec400823118b10""}"
+A12-core-data-ticket,200,200,OK,OK,3945.831,True,{}
+B1-no-admission-denied,409,409,ADMISSION_REQUIRED,ADMISSION_REQUIRED,12.492,True,{}
+B2-no-tunnel-grant-denied,409,409,TUNNEL_REQUIRED,TUNNEL_REQUIRED,14.532,True,{}
+B3-no-tunnel-mcp-denied,409,409,TUNNEL_REQUIRED,TUNNEL_REQUIRED,8.447,True,{}
+B9-unauthorized-tool-denied,403,403,TOOL_NOT_PERMITTED,TOOL_NOT_PERMITTED,956.536,True,{}
+B10-unauthorized-resource-denied,403,403,TOOL_NOT_PERMITTED,TOOL_NOT_PERMITTED,1014.032,True,{}
+B11-general-to-important-denied,403,403,DATA_LEVEL_DENIED,DATA_LEVEL_DENIED,627.976,True,{}
+B12-important-to-core-denied,403,403,DATA_LEVEL_DENIED,DATA_LEVEL_DENIED,619.393,True,{}
+B15-forged-data-level-ignored,200,200,OK,OK,3948.221,True,"{""audit_chain_scope"": ""ticket:25d7e5c38efe01e483f8ba409f0ef1ac"", ""data_level"": ""important"", ""data_ticket_id"": ""25d7e5c38efe01e483f8ba409f0ef1ac"", ""elapsed_ms"": 2919.98, ""grant_id"": ""g-0484df15eca54eedade7"", ""network_ticket_id"": ""57a810a6203bfa31088f8dbc145339c9"", ""owner_node"": ""e0129cfe4b74"", ""pair_id"": ""933aef789229138edc89b0ceba1a0602"", ""request_id"": ""forged-level"", ""resource_id"": ""important:records"", ""task_auth_id"": ""ta-aa51ae8ef8f9423ca66e"", ""task_id"": ""task-f4f3812a2ad94027afd0"", ""ticket_id"": ""25d7e5c38efe01e483f8ba409f0ef1ac"", ""trace_id"": ""t-c77a6cebccd3ce9e"", ""tunnel_id"": ""tun-312b807dc9ec400823118b10""}"
+B17-rpc-replay-denied,403,403,NONCE_REPLAY,NONCE_REPLAY,672.373,True,{}
+B18-revoked-grant-denied,403,403,GRANT_REVOKED,GRANT_REVOKED,652.593,True,{}
+B19-bearer-session-mismatch,401,401,NOT_AUTHENTICATED,NOT_AUTHENTICATED,13.826,True,{}
+B20-llm-overreach-denied,200,200,OK,OK,0,True,{}

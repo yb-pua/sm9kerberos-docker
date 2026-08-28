@@ -16,8 +16,11 @@ import urllib.request
 GW = os.environ.get("V9_GATEWAY_URL", "http://localhost:8000")
 
 
-def get(path):
-    with urllib.request.urlopen(GW + path, timeout=10) as r:
+def get(path, headers=None):
+    req = urllib.request.Request(GW + path)
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+    with urllib.request.urlopen(req, timeout=10) as r:
         return json.loads(r.read().decode() or "{}")
 
 
@@ -107,8 +110,9 @@ def main():
                                            "arguments": {"message": "a"}}},
                     headers=h)
         tid = (call.get("result", {}).get("meta", {}) or {}).get("ticket_id")
-        chain = get(f"/api/v1/audit/chains/{tid}") if tid else {}
-        evs = get("/api/v1/audit/events?limit=5&session_id=" + sid)
+        chain = get(f"/api/v1/audit/chains/{tid}", headers=h) if tid else {}
+        evs = get("/api/v1/audit/events?limit=5&session_id=" + sid,
+                  headers=h)
         samples.append({
             "session_id": sid, "ticket_id": tid,
             "owner_node": (call.get("result", {}).get("meta", {})

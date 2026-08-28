@@ -1,0 +1,1 @@
+{"metrics": 15, "out": "artifacts/v9_validation/20260828-075405/paper_perf_bench"}

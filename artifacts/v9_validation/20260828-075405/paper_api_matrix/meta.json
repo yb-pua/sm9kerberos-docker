@@ -1,0 +1,35 @@
+{
+  "timestamp": "2026-08-28T07:59:47+0800",
+  "gateway": "http://localhost:8000",
+  "docker_compose_project": "paper-mvp",
+  "git_branch": "feat/v9.1-paper-mechanism",
+  "git_commit": "13201e2c5268e9eb221df19506403fc70ec7b92e",
+  "git_short": "13201e2",
+  "git_worktree_dirty": true,
+  "python": "3.14.6",
+  "platform": "Linux-7.1.8-200.fc44.x86_64-x86_64-with-glibc2.43",
+  "docker_version": "Docker version 29.7.2, build a7dcaa6",
+  "docker_compose_version": "Docker Compose version v5.5.0",
+  "containers": "paper-mvp-reference-client-1 v9-reference-client Up 3 minutes (healthy)\npaper-mvp-s-node-1 v9-platform Up 3 minutes (healthy)\npaper-mvp-gateway-1 v9-platform Up 3 minutes (healthy)\npaper-mvp-postgres-1 postgres:16-alpine Up 3 minutes (healthy)\npaper-mvp-redis-1 redis:7-alpine Up 3 minutes (healthy)",
+  "images": "v9-platform:latest 89643ac220bb\nv9-reference-client:latest 8202128f0f19\nrefc-test:latest d70f94878f59\nredis:7-alpine ff02b58f971e\npython:3.12-slim 2c941e860699\npostgres:16-alpine cf78e76683b9\nnode:22-alpine c610fcdfb1d5\nnginx:1.27-alpine 65645c7bb6a0",
+  "security_config": {
+    "SECURITY_PROFILE": "paper",
+    "CRYPTO_RANDOM_MODE": "secure",
+    "REQUIRE_REAL_CRYPTO": "1",
+    "DEMO_BOOTSTRAP_ENABLED": "1",
+    "KERBEROS_IDENTITY_SERVICE": "identity@REALM"
+  },
+  "real_components": [
+    "SM9(gmalg)",
+    "SM3",
+    "SM4-CBC",
+    "HMAC-SM3",
+    "Kerberos AS/TGS/AP",
+    "Docker Gateway/Redis/PostgreSQL"
+  ],
+  "simulated_components": [
+    "biometric samples/TEE interface",
+    "P2P overlay/NAT",
+    "classified fixtures"
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "generated_at": "2026-08-28T15:45:08+0800",
+  "validation_id": "20260828-142759",
+  "files": {
+    "02_env_info.json": {
+      "sha256": "ade1c1a30d002efc",
+      "bytes": 498
+    },
+    "03_unit_pytest.txt": {
+      "sha256": "a5bad37fc2190bed",
+      "bytes": 80
+    },
+    "04_sdk_tests.txt": {
+      "sha256": "4be009d98483b46f",
+      "bytes": 1498
+    },
+    "05_integration_single.txt": {
+      "sha256": "4396bbd6410adc84",
+      "bytes": 80
+    },
+    "06_integration_multi.txt": {
+      "sha256": "eb27a136c18598ae",
+      "bytes": 80
+    },
+    "07_load_1s.json": {
+      "sha256": "0f567c5f37eefa7d",
+      "bytes": 856
+    },
+    "07_load_1s.txt": {
+      "sha256": "0f567c5f37eefa7d",
+      "bytes": 856
+    },
+    "08_load_3s.json": {
+      "sha256": "bf3efafa8cc49070",
+      "bytes": 858
+    },
+    "08_load_3s.txt": {
+      "sha256": "bf3efafa8cc49070",
+      "bytes": 858
+    },
+    "09_topology_snapshot.json": {
+      "sha256": "3c5ab6069c504840",
+      "bytes": 5113
+    },
+    "10_audit_samples.json": {
+      "sha256": "4bff33f6d39d3fc3",
+      "bytes": 2877
+    },
+    "10_crypto_negative_matrix.txt": {
+      "sha256": "142f9584d8423293",
+      "bytes": 213
+    },
+    "10_p2p_udp_bench.txt": {
+      "sha256": "ba44bc0a8aa988e7",
+      "bytes": 761
+    },
+    "10_paper_matrix.txt": {
+      "sha256": "4bd5ecd94ae3208d",
+      "bytes": 128
+    },
+    "11_known_limitations.md": {
+      "sha256": "28c3a9c63c978b35",
+      "bytes": 1278
+    },
+    "compose_logs.txt.gz": {
+      "sha256": "dd2f60cff31d2e4d",
+      "bytes": 3358
+    },
+    "crypto_negative_matrix/crypto_negative_matrix.csv": {
+      "sha256": "482ac16286fd643b",
+      "bytes": 1238
+    },
+    "crypto_negative_matrix/summary.json": {
+      "sha256": "6999073b9126f876",
+      "bytes": 153
+    },
+    "p2p_udp_bench/p2p_udp_negative.csv": {
+      "sha256": "2e57af61a6fe3174",
+      "bytes": 212
+    },
+    "p2p_udp_bench/p2p_udp_raw.csv": {
+      "sha256": "130ce3c32814d1fe",
+      "bytes": 560
+    },
+    "p2p_udp_bench/summary.json": {
+      "sha256": "50f14fb22eb4e915",
+      "bytes": 864
+    },
+    "paper_api_matrix/meta.json": {
+      "sha256": "3e04a648d07c0554",
+      "bytes": 1578
+    },
+    "paper_api_matrix/security_and_classification_matrix.csv": {
+      "sha256": "e1f651ac2d27a4ff",
+      "bytes": 3693
+    },
+    "paper_api_matrix/summary.json": {
+      "sha256": "88d0f0e8a5288686",
+      "bytes": 70
+    }
+  }
+}

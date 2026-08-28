@@ -129,6 +129,20 @@ class KDC:
         签发前检查：agent 已登记；agent 绑定用户 == user_did；
         方向二会话凭证可信且未过期；会话凭证 device_did/user_did 与本次一致。
         """
+        return self.issue_mcp_access(
+            agent_did, user_did, session_credential, service, netperm,
+            claims, caddr=caddr, ttl=ttl, require_data_ticket=True)
+
+    def issue_mcp_access(self, agent_did: str, user_did: str,
+                         session_credential: dict, service: str,
+                         netperm: dict, claims: dict, caddr: str = "",
+                         ttl: float = TICKET_TTL,
+                         require_data_ticket: bool = True) -> Optional[dict]:
+        """按数据等级签发MCP访问票据。
+
+        ST_net 始终存在；只有重要或核心数据访问才追加 ST_data。
+        两张票存在时仍由 pair_id 和 parent_ticket_id 原子绑定。
+        """
         if agent_did not in self.devices:
             return None
         owner = self.binding.owner_of(agent_did)
@@ -149,9 +163,12 @@ class KDC:
         st_net = self.st.issue_dual_ticket(
             agent_did, service, "net", netperm, caddr=caddr, ttl=ttl,
             pair_id=pair_id, user_did=user_did, parent_ticket_id=parent_ticket_id)
-        st_data = self.st.issue_dual_ticket(
-            agent_did, service, "data", {"claims": claims}, caddr=caddr, ttl=ttl,
-            pair_id=pair_id, user_did=user_did, parent_ticket_id=parent_ticket_id)
+        st_data = None
+        if require_data_ticket:
+            st_data = self.st.issue_dual_ticket(
+                agent_did, service, "data", {"claims": claims}, caddr=caddr,
+                ttl=ttl, pair_id=pair_id, user_did=user_did,
+                parent_ticket_id=parent_ticket_id)
         return {"st_net": st_net, "st_data": st_data}
 
     # ------------------------------------------------------------------

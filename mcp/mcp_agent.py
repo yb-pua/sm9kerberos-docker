@@ -59,11 +59,13 @@ class MCPAgent:
         return self.kdc.register_device(self.agent_did, self.user_did)
 
     def obtain_tickets(self, service: str, netperm: dict,
-                       claims: dict, session_credential: dict) -> Tuple[dict, dict]:
-        """申请双 ST：经 KDC 原子 issue_dual_access（验登记+绑定+会话凭证）。"""
-        access = self.kdc.issue_dual_access(
+                       claims: dict, session_credential: dict,
+                       require_data_ticket: bool = True
+                       ) -> Tuple[dict, Optional[dict]]:
+        """申请网络ST，并由服务端可信策略决定是否追加数据ST。"""
+        access = self.kdc.issue_mcp_access(
             self.agent_did, self.user_did, session_credential, service,
-            netperm, claims)
+            netperm, claims, require_data_ticket=require_data_ticket)
         if access is None:
             raise RuntimeError("issue_dual_access denied: unregistered agent / "
                                "unbound user / invalid session credential")

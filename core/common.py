@@ -6,6 +6,8 @@
 """
 
 import json
+import os
+import secrets
 import threading
 import time
 from pathlib import Path
@@ -24,7 +26,13 @@ def get_rng(seed: int = SEED) -> np.random.RandomState:
 
 
 def rand_bytes(n: int, label: str = "random") -> bytes:
-    """从全局固定 SEED 派生确定性字节流（替代 os.urandom）。线程安全。"""
+    """返回密码学随机量，或显式测试模式下的确定性向量。
+
+    默认使用操作系统熵源。只有设置 ``CRYPTO_RANDOM_MODE=deterministic``
+    时才使用固定 SEED；该模式仅用于测试向量，不能用于正式部署。
+    """
+    if os.environ.get("CRYPTO_RANDOM_MODE", "secure").lower() != "deterministic":
+        return secrets.token_bytes(n)
     global _rand_counter
     with _rand_lock:
         out = bytearray()

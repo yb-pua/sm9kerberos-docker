@@ -1,0 +1,17 @@
+layer,case_id,expected,actual,latency_ms,passed
+kerberos,K1-tgt-mac-tamper,ticket_mac_invalid,ticket_mac_invalid,3.483,True
+kerberos,K2-tgt-cipher-tamper,ticket_mac_invalid,ticket_mac_invalid,2.027,True
+kerberos,K3-tgt-expired,tgt_expired,tgt_expired,4.706,True
+st,S1-signature-tamper,signature_invalid,signature_invalid,0.1,True
+st,S2-expired,ticket_out_of_window,ticket_out_of_window,418.305,True
+st,S3-service-mismatch,service_mismatch,service_mismatch,259.239,True
+st,S4-replay,replay_detected,replay_detected,514.159,True
+tunnel,T1-frame-mac-tamper,integrity check failed,integrity check failed,3.399,True
+tunnel,T2-frame-replay,frame_replay,frame_replay,4.492,True
+task,A1-human-signature-tamper,rejected,rejected,2.346,True
+task,A2-task-expired,rejected,rejected,0.003,True
+task,A3-agent-binding-mismatch,rejected,rejected,0.001,True
+mcp,M1-agent-signature-tamper,chain:signature_chain_invalid,chain:signature_chain_invalid,2273.265,True
+mcp,M2-important-without-st-data,st_data:data_ticket_required,st_data:data_ticket_required,1434.961,True
+mcp,M3-expired-st-data,st_data:ticket_out_of_window,st_data:ticket_out_of_window,1899.245,True
+mcp,M4-pair-mismatch,binding:pair_mismatch,binding:pair_mismatch,1825.288,True

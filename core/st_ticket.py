@@ -8,13 +8,15 @@ ST 票据（统一层，方向二 + 方向三合并）：
 """
 
 import json
+import os
 import time
 from typing import Callable, Dict, Optional
 
 from core.common import rand_bytes, sm3
 
 REALM = "REALM"
-TICKET_TTL = 1800.0          # 票据有效期 / 时间戳窗口：30 分钟
+# 默认 30 分钟；长时压测可经环境变量调大（安全语义不变，仅延长有效期）
+TICKET_TTL = float(os.environ.get("TICKET_TTL", "1800"))
 MAX_SKEW = 1800.0
 
 

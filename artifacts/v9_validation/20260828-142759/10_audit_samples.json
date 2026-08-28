@@ -1,0 +1,108 @@
+{
+  "note": "每会话 tools/call 后取审计链；intact 必须全部为 true",
+  "all_intact": true,
+  "samples": [
+    {
+      "session_id": "s-a5c6fb9f5be0076b6296118ae9e1c0cf",
+      "ticket_id": "629838257d17d7889c6ee32d05d6dd31",
+      "owner_node": "2787dd00b1fe",
+      "chain_intact": true,
+      "chain_len": 1,
+      "recent_events": [
+        {
+          "scope": "ticket:629838257d17d7889c6ee32d05d6dd31",
+          "action": null,
+          "result": "success"
+        },
+        {
+          "scope": "session:s-a5c6fb9f5be0076b6296118ae9e1c0cf",
+          "action": null,
+          "result": "success"
+        },
+        {
+          "scope": "grant:g-32c33d71417843a8a9a5",
+          "action": null,
+          "result": "success"
+        },
+        {
+          "scope": "task:task-823ec98c1a3e40bdb31b",
+          "action": null,
+          "result": "success"
+        },
+        {
+          "scope": "tunnel:tun-2971024ba33cabc45a2ff981",
+          "action": null,
+          "result": "success"
+        }
+      ]
+    },
+    {
+      "session_id": "s-02bbd85f99f8b737a6092352133970a1",
+      "ticket_id": "04c11de629251ce1036d562156164bf4",
+      "owner_node": "b8522c5d7556",
+      "chain_intact": true,
+      "chain_len": 1,
+      "recent_events": [
+        {
+          "scope": "ticket:04c11de629251ce1036d562156164bf4",
+          "action": null,
+          "result": "success"
+        },
+        {
+          "scope": "session:s-02bbd85f99f8b737a6092352133970a1",
+          "action": null,
+          "result": "success"
+        },
+        {
+          "scope": "grant:g-358a3a3bd12642d6a35d",
+          "action": null,
+          "result": "success"
+        },
+        {
+          "scope": "task:task-e124dc61405648938d5f",
+          "action": null,
+          "result": "success"
+        },
+        {
+          "scope": "tunnel:tun-0ef37a5e1b415ab73dc8f4fc",
+          "action": null,
+          "result": "success"
+        }
+      ]
+    },
+    {
+      "session_id": "s-1784015f4be6b791a6563ee93826ac0a",
+      "ticket_id": "66a4d4d8ec6a7e1fe2cf4d5fa7961abd",
+      "owner_node": "08acc02d6782",
+      "chain_intact": true,
+      "chain_len": 1,
+      "recent_events": [
+        {
+          "scope": "ticket:66a4d4d8ec6a7e1fe2cf4d5fa7961abd",
+          "action": null,
+          "result": "success"
+        },
+        {
+          "scope": "session:s-1784015f4be6b791a6563ee93826ac0a",
+          "action": null,
+          "result": "success"
+        },
+        {
+          "scope": "grant:g-6ba4a2986ebb49d29103",
+          "action": null,
+          "result": "success"
+        },
+        {
+          "scope": "task:task-e9ba32fb2f6c488aa0df",
+          "action": null,
+          "result": "success"
+        },
+        {
+          "scope": "tunnel:tun-ff0168c4bab24816f4a26a38",
+          "action": null,
+          "result": "success"
+        }
+      ]
+    }
+  ]
+}

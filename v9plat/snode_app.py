@@ -34,7 +34,8 @@ def build_snode_app(rt: ServerRuntime) -> App:
     # ------------------------------------------------------------------
     # 会话解析：Bearer token 优先，其次 X-Session-ID
     # ------------------------------------------------------------------
-    def resolve(req: Request, required: bool = True):
+    def resolve(req: Request, required: bool = True,
+                authenticated: bool = False):
         sid = ""
         if req.bearer_token:
             # 携带 Bearer 时必须有效——禁止静默回退到裸 session id
@@ -42,6 +43,12 @@ def build_snode_app(rt: ServerRuntime) -> App:
             if not sid:
                 raise api_error(E_NOT_AUTHENTICATED,
                                 "invalid or expired bearer token")
+            if req.session_id and req.session_id != sid:
+                raise api_error(E_NOT_AUTHENTICATED,
+                                "bearer token/session mismatch")
+        if not sid and authenticated:
+            raise api_error(E_NOT_AUTHENTICATED,
+                            "Bearer token required for this operation")
         if not sid and req.session_id:
             sid = req.session_id
         if not sid:
@@ -127,10 +134,14 @@ def build_snode_app(rt: ServerRuntime) -> App:
     def auth_challenges(req):
         b = req.json()
         s = resolve(req)
-        cid = f"c-{time.time_ns():x}"
-        rt.store.challenge_put(cid, {"session_id": s.session_id},
+        import secrets as _secrets
+        cid = f"c-{_secrets.token_hex(16)}"
+        nonce = _secrets.token_bytes(32)
+        rt.store.challenge_put(cid, {"session_id": s.session_id,
+                                     "nonce": nonce.hex()},
                                cfg.CHALLENGE_TTL)
         return ok(challenge_id=cid, session_id=s.session_id,
+                  challenge=nonce.hex(),
                   expires_in=int(cfg.CHALLENGE_TTL))
 
     @app.post("/api/v1/biometric/enroll")
@@ -153,19 +164,26 @@ def build_snode_app(rt: ServerRuntime) -> App:
             if data.get("session_id") != s.session_id:
                 raise api_error(E_CHALLENGE_INVALID,
                                 "challenge bound to another session")
+            challenge = bytes.fromhex(data["nonce"])
+        else:
+            challenge = None
         r = rt.verify_biometric(s.session_id, images_b64=_images_from(b),
                                 fixture_subject_id=b.get(
-                                    "fixture_subject_id", ""))
+                                    "fixture_subject_id", ""),
+                                challenge=challenge)
         return ok(**r)
 
     @app.post("/api/v1/auth/logout")
     def auth_logout(req):
-        s = resolve(req)
+        s = resolve(req, authenticated=True)
         return ok(**rt.logout(s.session_id))
 
     @app.get("/api/v1/auth/sessions/{session_id}")
     def auth_session(req):
-        info = rt.session_info(req.params["session_id"])
+        s = resolve(req, authenticated=True)
+        if s.session_id != req.params["session_id"]:
+            raise api_error(E_SESSION_NOT_FOUND)
+        info = rt.session_info(s.session_id)
         return ok(**info)
 
     # ------------------------------------------------------------------
@@ -174,7 +192,7 @@ def build_snode_app(rt: ServerRuntime) -> App:
     @app.post("/api/v1/devices/register")
     def devices_register(req):
         b = req.json()
-        s = resolve(req)
+        s = resolve(req, authenticated=True)
 
         def run():
             return rt.register_device(s.session_id, label=b.get("label", ""),
@@ -183,6 +201,7 @@ def build_snode_app(rt: ServerRuntime) -> App:
 
     @app.get("/api/v1/devices/{agent_did}")
     def devices_get(req):
+        resolve(req, authenticated=True)
         return ok(**rt.get_device(req.params["agent_did"]))
 
     # ------------------------------------------------------------------
@@ -190,7 +209,7 @@ def build_snode_app(rt: ServerRuntime) -> App:
     # ------------------------------------------------------------------
     @app.post("/api/v1/network/admissions")
     def admissions_create(req):
-        s = resolve(req)
+        s = resolve(req, authenticated=True)
 
         def run():
             return rt.request_admission(s.session_id)
@@ -198,7 +217,7 @@ def build_snode_app(rt: ServerRuntime) -> App:
 
     @app.get("/api/v1/network/admissions/{admission_id}")
     def admissions_get(req):
-        s = resolve(req)
+        s = resolve(req, authenticated=True)
         if s.admission_id != req.params["admission_id"]:
             raise api_error(("NOT_FOUND", "admission not found", 404, False))
         return ok(admission_id=s.admission_id, vaddr=s.vaddr,
@@ -207,11 +226,81 @@ def build_snode_app(rt: ServerRuntime) -> App:
 
     @app.get("/api/v1/network/topology")
     def network_topology(req):
-        s = resolve(req)
+        s = resolve(req, authenticated=True)
         return ok(transport="simulated-p2p-overlay (not real NAT traversal)",
                   relay=f"relay-{rt.node_id[:12]}",
                   self_vaddr=s.vaddr if s else None,
                   admission_id=s.admission_id if s else None)
+
+    @app.post("/api/v1/network/tunnels")
+    def tunnels_create(req):
+        s = resolve(req, authenticated=True)
+        return ok(**idem_wrap(req.idempotency_key,
+                              lambda: rt.request_tunnel(s.session_id)))
+
+    @app.get("/api/v1/network/tunnels/{tunnel_id}")
+    def tunnels_get(req):
+        s = resolve(req, authenticated=True)
+        out = rt._tunnel_result(s)
+        if out["tunnel_id"] != req.params["tunnel_id"]:
+            raise api_error(("NOT_FOUND", "tunnel not found", 404, False))
+        return ok(**out)
+
+    @app.post("/api/v1/network/tunnels/{tunnel_id}/frames")
+    def tunnel_frames(req):
+        import base64 as _b64
+        s = resolve(req, authenticated=True)
+        if not s.tunnel or s.tunnel.get("tunnel_id") != req.params["tunnel_id"]:
+            raise api_error(("NOT_FOUND", "tunnel not found", 404, False))
+        b = req.json()
+        try:
+            payload = _b64.b64decode(b["payload_b64"], validate=True)
+        except Exception as e:
+            raise api_error(E_INVALID_REQUEST, "invalid payload_b64") from e
+        return ok(**rt.tunnel_frame(s.session_id, payload,
+                                    b.get("dst_vaddr", "10.200.0.254")))
+
+    @app.post("/api/v1/network/tunnels/{tunnel_id}/close")
+    def tunnels_close(req):
+        s = resolve(req, authenticated=True)
+        return ok(**rt.close_tunnel(s.session_id, req.params["tunnel_id"]))
+
+    # ------------------------------------------------------------------
+    # Human→Agent任务授权与资源目录
+    # ------------------------------------------------------------------
+    @app.get("/api/v1/resources")
+    def resources_list(req):
+        resolve(req, authenticated=True)
+        return ok(resources=rt.resource_catalog.list())
+
+    @app.post("/api/v1/tasks/authorizations")
+    def task_authorizations(req):
+        b = req.json()
+        s = resolve(req, authenticated=True)
+        return ok(**rt.create_task_authorization(
+            s.session_id, purpose=b.get("purpose", ""),
+            tools=b.get("tools"), resources=b.get("resources"),
+            actions=b.get("actions"),
+            max_data_level=b.get("max_data_level", ""),
+            ttl=float(b.get("ttl") or 600), task_id=b.get("task_id", "")))
+
+    @app.get("/api/v1/tasks/authorizations/{task_auth_id}")
+    def task_authorizations_get(req):
+        s = resolve(req, authenticated=True)
+        auth = s.task_authorizations.get(req.params["task_auth_id"])
+        if auth is None:
+            raise api_error(("NOT_FOUND", "task authorization not found",
+                             404, False))
+        return ok(**auth)
+
+    @app.post("/api/v1/tasks/authorizations/{task_auth_id}/plan")
+    def task_plan(req):
+        b = req.json()
+        s = resolve(req, authenticated=True)
+        return ok(**rt.plan_task(
+            s.session_id, req.params["task_auth_id"],
+            b.get("task_text", ""),
+            replay_candidate=b.get("replay_candidate")))
 
     # ------------------------------------------------------------------
     # MCP 授权
@@ -219,20 +308,25 @@ def build_snode_app(rt: ServerRuntime) -> App:
     @app.post("/api/v1/mcp/grants")
     def mcp_grants(req):
         b = req.json()
-        s = resolve(req)
+        s = resolve(req, authenticated=True)
 
         def run():
             return rt.request_grant(s.session_id, tools=b.get("tools"),
-                                    ttl=float(b.get("ttl") or 0))
+                                    ttl=float(b.get("ttl") or 0),
+                                    task_auth_id=b.get("task_auth_id", ""))
         return ok(**idem_wrap(req.idempotency_key, run))
 
     @app.get("/api/v1/mcp/grants/{grant_id}")
     def mcp_grants_get(req):
-        return ok(**rt.get_grant(req.params["grant_id"]))
+        s = resolve(req, authenticated=True)
+        grant = rt.get_grant(req.params["grant_id"])
+        if grant.get("session_id") != s.session_id:
+            raise api_error(("NOT_FOUND", "grant not found", 404, False))
+        return ok(**grant)
 
     @app.post("/api/v1/mcp/grants/{grant_id}/revoke")
     def mcp_grants_revoke(req):
-        s = resolve(req)
+        s = resolve(req, authenticated=True)
         return ok(**rt.revoke_grant(s.session_id, req.params["grant_id"]))
 
     # ------------------------------------------------------------------
@@ -240,23 +334,36 @@ def build_snode_app(rt: ServerRuntime) -> App:
     # ------------------------------------------------------------------
     @app.get("/api/v1/audit/events")
     def audit_events(req):
-        s = resolve(req, required=False)
+        s = resolve(req, authenticated=True)
         limit = int(req.query.get("limit", "200"))
+        requested_sid = req.query.get("session_id", "")
+        if requested_sid and requested_sid != s.session_id:
+            raise api_error(("NOT_FOUND", "audit events not found", 404, False))
         events = rt.audit_events(
-            session_id=req.query.get("session_id",
-                                     s.session_id if s else ""),
+            session_id=s.session_id,
             ticket_id=req.query.get("ticket_id", ""), limit=limit)
         return ok(events=events, count=len(events))
 
     @app.get("/api/v1/audit/chains/{ticket_id}")
     def audit_chain(req):
-        return ok(**rt.audit_chain(req.params["ticket_id"]))
+        s = resolve(req, authenticated=True)
+        out = rt.audit_chain(req.params["ticket_id"])
+        # 只拒绝「明确属于其他会话」的事件；系统级事件(session_id 为空，如
+        # MCP 服务端经 _AuditBridge 记录的票据关联审计)不构成跨会话泄露。
+        if out.get("events") and any(
+                e.get("session_id") and e.get("session_id") != s.session_id
+                for e in out["events"]):
+            raise api_error(("NOT_FOUND", "audit chain not found", 404, False))
+        return ok(**out)
 
     # ------------------------------------------------------------------
     # 高层编排
     # ------------------------------------------------------------------
     @app.post("/api/v1/flows/bootstrap")
     def flows_bootstrap(req):
+        if not cfg.DEMO_BOOTSTRAP_ENABLED:
+            raise api_error(E_NOT_AUTHENTICATED,
+                            "demo bootstrap disabled; use stepwise APIs")
         b = req.json()
 
         def run():
@@ -279,7 +386,7 @@ def build_snode_app(rt: ServerRuntime) -> App:
     # ------------------------------------------------------------------
     @app.post("/mcp/v1")
     def mcp_v1(req):
-        s = resolve(req)
+        s = resolve(req, authenticated=True)
         msg = req.json()
         if msg.get("jsonrpc") != "2.0":
             raise api_error(E_INVALID_REQUEST, "jsonrpc must be '2.0'")

@@ -1,0 +1,481 @@
+metric,iteration,value_ms,note
+C1-biometric-and-sm9-sign,1,252.52,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,2,271.44,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,3,263.14,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,4,252.62,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,5,245.72,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,6,269.59,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,7,248.01,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,8,263.76,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,9,254.9,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,10,250.75,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,11,248.69,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,12,243.39,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,13,277.42,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,14,245.81,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,15,252.4,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,16,244.81,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,17,255.97,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,18,273.82,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,19,262.55,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,20,250.7,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,21,271.43,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,22,249.64,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,23,282.1,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,24,251.66,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,25,256.32,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,26,249.84,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,27,265.85,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,28,281.9,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,29,248.94,生物门控+SM9签名+证明生成（authenticate_ms）
+C1-biometric-and-sm9-sign,30,250.01,生物门控+SM9签名+证明生成（authenticate_ms）
+C3-kerberos-as,1,418.39,AS 阶段签发 TGT
+C3-kerberos-as,2,421.83,AS 阶段签发 TGT
+C3-kerberos-as,3,422.71,AS 阶段签发 TGT
+C3-kerberos-as,4,404.43,AS 阶段签发 TGT
+C3-kerberos-as,5,410.89,AS 阶段签发 TGT
+C3-kerberos-as,6,415.94,AS 阶段签发 TGT
+C3-kerberos-as,7,417.56,AS 阶段签发 TGT
+C3-kerberos-as,8,428.12,AS 阶段签发 TGT
+C3-kerberos-as,9,408.85,AS 阶段签发 TGT
+C3-kerberos-as,10,396.26,AS 阶段签发 TGT
+C3-kerberos-as,11,401.74,AS 阶段签发 TGT
+C3-kerberos-as,12,396.6,AS 阶段签发 TGT
+C3-kerberos-as,13,417.07,AS 阶段签发 TGT
+C3-kerberos-as,14,422.93,AS 阶段签发 TGT
+C3-kerberos-as,15,407.89,AS 阶段签发 TGT
+C3-kerberos-as,16,425.6,AS 阶段签发 TGT
+C3-kerberos-as,17,404.42,AS 阶段签发 TGT
+C3-kerberos-as,18,435.78,AS 阶段签发 TGT
+C3-kerberos-as,19,411.46,AS 阶段签发 TGT
+C3-kerberos-as,20,406.84,AS 阶段签发 TGT
+C3-kerberos-as,21,413.48,AS 阶段签发 TGT
+C3-kerberos-as,22,396.29,AS 阶段签发 TGT
+C3-kerberos-as,23,418.56,AS 阶段签发 TGT
+C3-kerberos-as,24,405.23,AS 阶段签发 TGT
+C3-kerberos-as,25,409.65,AS 阶段签发 TGT
+C3-kerberos-as,26,410.22,AS 阶段签发 TGT
+C3-kerberos-as,27,416.92,AS 阶段签发 TGT
+C3-kerberos-as,28,416.56,AS 阶段签发 TGT
+C3-kerberos-as,29,402.64,AS 阶段签发 TGT
+C3-kerberos-as,30,416.06,AS 阶段签发 TGT
+C4-kerberos-tgs,1,20.21,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,2,18.16,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,3,21.68,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,4,19.42,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,5,19.37,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,6,18.94,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,7,19.27,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,8,20.42,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,9,19.44,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,10,19.47,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,11,18.98,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,12,19.85,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,13,23.1,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,14,19.56,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,15,18.18,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,16,20.06,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,17,18.77,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,18,23.87,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,19,18.87,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,20,18.31,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,21,19.39,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,22,19.49,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,23,18.99,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,24,18.16,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,25,18.49,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,26,21.03,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,27,18.57,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,28,24.29,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,29,18.69,TGS 阶段签发身份服务票据
+C4-kerberos-tgs,30,18.83,TGS 阶段签发身份服务票据
+C5-kerberos-ap,1,5.47,AP 阶段身份服务票据验证
+C5-kerberos-ap,2,5.26,AP 阶段身份服务票据验证
+C5-kerberos-ap,3,6.77,AP 阶段身份服务票据验证
+C5-kerberos-ap,4,5.69,AP 阶段身份服务票据验证
+C5-kerberos-ap,5,5.24,AP 阶段身份服务票据验证
+C5-kerberos-ap,6,6.77,AP 阶段身份服务票据验证
+C5-kerberos-ap,7,7.7,AP 阶段身份服务票据验证
+C5-kerberos-ap,8,6.11,AP 阶段身份服务票据验证
+C5-kerberos-ap,9,5.05,AP 阶段身份服务票据验证
+C5-kerberos-ap,10,5.55,AP 阶段身份服务票据验证
+C5-kerberos-ap,11,5.32,AP 阶段身份服务票据验证
+C5-kerberos-ap,12,6.05,AP 阶段身份服务票据验证
+C5-kerberos-ap,13,9.38,AP 阶段身份服务票据验证
+C5-kerberos-ap,14,6.46,AP 阶段身份服务票据验证
+C5-kerberos-ap,15,5.83,AP 阶段身份服务票据验证
+C5-kerberos-ap,16,4.98,AP 阶段身份服务票据验证
+C5-kerberos-ap,17,5.76,AP 阶段身份服务票据验证
+C5-kerberos-ap,18,5.89,AP 阶段身份服务票据验证
+C5-kerberos-ap,19,5.49,AP 阶段身份服务票据验证
+C5-kerberos-ap,20,6.0,AP 阶段身份服务票据验证
+C5-kerberos-ap,21,6.94,AP 阶段身份服务票据验证
+C5-kerberos-ap,22,4.96,AP 阶段身份服务票据验证
+C5-kerberos-ap,23,5.35,AP 阶段身份服务票据验证
+C5-kerberos-ap,24,5.37,AP 阶段身份服务票据验证
+C5-kerberos-ap,25,5.45,AP 阶段身份服务票据验证
+C5-kerberos-ap,26,6.52,AP 阶段身份服务票据验证
+C5-kerberos-ap,27,5.9,AP 阶段身份服务票据验证
+C5-kerberos-ap,28,7.12,AP 阶段身份服务票据验证
+C5-kerberos-ap,29,4.71,AP 阶段身份服务票据验证
+C5-kerberos-ap,30,5.8,AP 阶段身份服务票据验证
+C6-network-ticket-admission,1,3150.975278,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,2,2971.745894,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,3,2965.023214,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,4,3013.849804,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,5,2921.828445,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,6,3001.176676,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,7,2940.403597,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,8,3052.146352,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,9,3068.485432,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,10,2946.117898,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,11,2966.622946,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,12,2983.946531,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,13,2920.934768,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,14,3058.906666,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,15,2976.736266,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,16,2943.708349,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,17,2954.984301,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,18,3151.437918,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,19,2963.95001,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,20,2948.074914,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,21,2943.394758,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,22,3006.751553,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,23,2880.458105,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,24,3001.034484,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,25,2974.423994,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,26,2972.72098,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,27,3020.8231,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,28,2902.487441,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,29,2878.105982,ST_net签发、验证与节点准入HTTP端到端耗时
+C6-network-ticket-admission,30,2977.022386,ST_net签发、验证与节点准入HTTP端到端耗时
+C7-sm9-key-agreement,1,1010.28,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,2,955.36,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,3,986.36,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,4,957.24,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,5,958.14,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,6,988.65,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,7,987.51,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,8,987.85,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,9,928.89,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,10,971.62,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,11,956.76,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,12,1018.53,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,13,966.62,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,14,994.9,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,15,998.2,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,16,939.3,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,17,929.95,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,18,942.32,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,19,960.29,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,20,978.81,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,21,1039.02,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,22,977.74,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,23,944.18,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,24,956.68,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,25,965.11,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,26,980.28,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,27,922.94,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,28,973.84,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,29,962.7,SM9密钥协商服务端计时（handshake_ms）
+C7-sm9-key-agreement,30,997.09,SM9密钥协商服务端计时（handshake_ms）
+C8-tunnel-establish,1,2623.607384,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,2,2590.274701,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,3,2608.099418,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,4,2577.796619,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,5,2590.13028,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,6,2641.953476,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,7,2719.611288,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,8,2696.016892,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,9,2526.764199,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,10,2573.603066,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,11,2579.821745,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,12,2653.256338,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,13,2638.379469,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,14,2651.075965,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,15,2615.860884,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,16,2547.531705,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,17,2507.295403,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,18,2644.699122,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,19,2587.018141,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,20,2567.094406,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,21,2654.532398,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,22,2702.742552,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,23,2572.949154,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,24,2632.640536,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,25,2579.398413,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,26,2645.60469,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,27,2471.897484,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,28,2638.136635,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,29,2668.20549,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C8-tunnel-establish,30,2653.012229,隧道创建请求HTTP端到端耗时（含协商、确认与响应）
+C9-sm4-tunnel-frame,1,3.978,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,2,3.998,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,3,4.02,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,4,4.321,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,5,4.699,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,6,4.811,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,7,4.669,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,8,3.706,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,9,4.408,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,10,4.31,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,11,3.808,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,12,3.72,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,13,3.839,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,14,5.038,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,15,4.496,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,16,3.588,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,17,3.86,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,18,4.144,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,19,3.48,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,20,4.325,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,21,3.857,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,22,3.811,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,23,3.997,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,24,3.926,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,25,5.181,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,26,4.199,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,27,4.151,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,28,4.854,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,29,4.337,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C9-sm4-tunnel-frame,30,3.648,SM4-CBC+HMAC-SM3隧道帧加解密往返
+C10-human-task-authorization,1,1452.968889,Human任务授权SM9签名+验签
+C10-human-task-authorization,2,1497.283159,Human任务授权SM9签名+验签
+C10-human-task-authorization,3,1518.199357,Human任务授权SM9签名+验签
+C10-human-task-authorization,4,1510.39545,Human任务授权SM9签名+验签
+C10-human-task-authorization,5,1471.965561,Human任务授权SM9签名+验签
+C10-human-task-authorization,6,1480.033582,Human任务授权SM9签名+验签
+C10-human-task-authorization,7,1433.737864,Human任务授权SM9签名+验签
+C10-human-task-authorization,8,1448.586592,Human任务授权SM9签名+验签
+C10-human-task-authorization,9,1454.52799,Human任务授权SM9签名+验签
+C10-human-task-authorization,10,1491.307903,Human任务授权SM9签名+验签
+C10-human-task-authorization,11,1499.664948,Human任务授权SM9签名+验签
+C10-human-task-authorization,12,1482.627838,Human任务授权SM9签名+验签
+C10-human-task-authorization,13,1438.007323,Human任务授权SM9签名+验签
+C10-human-task-authorization,14,1483.574503,Human任务授权SM9签名+验签
+C10-human-task-authorization,15,1511.601209,Human任务授权SM9签名+验签
+C10-human-task-authorization,16,1486.489271,Human任务授权SM9签名+验签
+C10-human-task-authorization,17,1514.491887,Human任务授权SM9签名+验签
+C10-human-task-authorization,18,1525.180096,Human任务授权SM9签名+验签
+C10-human-task-authorization,19,1445.714443,Human任务授权SM9签名+验签
+C10-human-task-authorization,20,1423.956099,Human任务授权SM9签名+验签
+C10-human-task-authorization,21,1446.53689,Human任务授权SM9签名+验签
+C10-human-task-authorization,22,1464.36507,Human任务授权SM9签名+验签
+C10-human-task-authorization,23,1448.033082,Human任务授权SM9签名+验签
+C10-human-task-authorization,24,1505.901029,Human任务授权SM9签名+验签
+C10-human-task-authorization,25,1522.107638,Human任务授权SM9签名+验签
+C10-human-task-authorization,26,1525.072721,Human任务授权SM9签名+验签
+C10-human-task-authorization,27,1477.723433,Human任务授权SM9签名+验签
+C10-human-task-authorization,28,1412.059776,Human任务授权SM9签名+验签
+C10-human-task-authorization,29,1505.796255,Human任务授权SM9签名+验签
+C10-human-task-authorization,30,1491.898513,Human任务授权SM9签名+验签
+C11-general-data-call,1,2825.6,general数据授权+调用（含票据签发）
+C11-general-data-call,2,2754.64,general数据授权+调用（含票据签发）
+C11-general-data-call,3,2866.7,general数据授权+调用（含票据签发）
+C11-general-data-call,4,2729.13,general数据授权+调用（含票据签发）
+C11-general-data-call,5,2742.95,general数据授权+调用（含票据签发）
+C11-general-data-call,6,2796.34,general数据授权+调用（含票据签发）
+C11-general-data-call,7,2973.22,general数据授权+调用（含票据签发）
+C11-general-data-call,8,2797.52,general数据授权+调用（含票据签发）
+C11-general-data-call,9,2759.18,general数据授权+调用（含票据签发）
+C11-general-data-call,10,2821.16,general数据授权+调用（含票据签发）
+C11-general-data-call,11,2778.09,general数据授权+调用（含票据签发）
+C11-general-data-call,12,2671.21,general数据授权+调用（含票据签发）
+C11-general-data-call,13,2921.47,general数据授权+调用（含票据签发）
+C11-general-data-call,14,2820.5,general数据授权+调用（含票据签发）
+C11-general-data-call,15,2898.6,general数据授权+调用（含票据签发）
+C11-general-data-call,16,2955.07,general数据授权+调用（含票据签发）
+C11-general-data-call,17,2769.82,general数据授权+调用（含票据签发）
+C11-general-data-call,18,2815.03,general数据授权+调用（含票据签发）
+C11-general-data-call,19,2818.32,general数据授权+调用（含票据签发）
+C11-general-data-call,20,2758.85,general数据授权+调用（含票据签发）
+C11-general-data-call,21,2819.4,general数据授权+调用（含票据签发）
+C11-general-data-call,22,2958.72,general数据授权+调用（含票据签发）
+C11-general-data-call,23,2915.5,general数据授权+调用（含票据签发）
+C11-general-data-call,24,2874.92,general数据授权+调用（含票据签发）
+C11-general-data-call,25,2922.29,general数据授权+调用（含票据签发）
+C11-general-data-call,26,2894.87,general数据授权+调用（含票据签发）
+C11-general-data-call,27,2780.27,general数据授权+调用（含票据签发）
+C11-general-data-call,28,2878.62,general数据授权+调用（含票据签发）
+C11-general-data-call,29,2946.03,general数据授权+调用（含票据签发）
+C11-general-data-call,30,2733.65,general数据授权+调用（含票据签发）
+C12-important-data-call,1,3436.6,important数据授权+调用（含票据签发）
+C12-important-data-call,2,3475.11,important数据授权+调用（含票据签发）
+C12-important-data-call,3,3453.41,important数据授权+调用（含票据签发）
+C12-important-data-call,4,3425.09,important数据授权+调用（含票据签发）
+C12-important-data-call,5,3583.98,important数据授权+调用（含票据签发）
+C12-important-data-call,6,3467.41,important数据授权+调用（含票据签发）
+C12-important-data-call,7,3585.12,important数据授权+调用（含票据签发）
+C12-important-data-call,8,3401.73,important数据授权+调用（含票据签发）
+C12-important-data-call,9,3452.77,important数据授权+调用（含票据签发）
+C12-important-data-call,10,3383.32,important数据授权+调用（含票据签发）
+C12-important-data-call,11,3474.04,important数据授权+调用（含票据签发）
+C12-important-data-call,12,3558.74,important数据授权+调用（含票据签发）
+C12-important-data-call,13,3575.01,important数据授权+调用（含票据签发）
+C12-important-data-call,14,3522.78,important数据授权+调用（含票据签发）
+C12-important-data-call,15,3522.32,important数据授权+调用（含票据签发）
+C12-important-data-call,16,3457.68,important数据授权+调用（含票据签发）
+C12-important-data-call,17,3421.38,important数据授权+调用（含票据签发）
+C12-important-data-call,18,3500.74,important数据授权+调用（含票据签发）
+C12-important-data-call,19,3533.92,important数据授权+调用（含票据签发）
+C12-important-data-call,20,3453.65,important数据授权+调用（含票据签发）
+C12-important-data-call,21,3509.54,important数据授权+调用（含票据签发）
+C12-important-data-call,22,3495.86,important数据授权+调用（含票据签发）
+C12-important-data-call,23,3474.62,important数据授权+调用（含票据签发）
+C12-important-data-call,24,3428.18,important数据授权+调用（含票据签发）
+C12-important-data-call,25,3470.94,important数据授权+调用（含票据签发）
+C12-important-data-call,26,3401.52,important数据授权+调用（含票据签发）
+C12-important-data-call,27,3516.53,important数据授权+调用（含票据签发）
+C12-important-data-call,28,3531.16,important数据授权+调用（含票据签发）
+C12-important-data-call,29,3500.05,important数据授权+调用（含票据签发）
+C12-important-data-call,30,3468.79,important数据授权+调用（含票据签发）
+C13-core-data-call,1,3531.07,core数据授权+调用（含票据签发）
+C13-core-data-call,2,3550.64,core数据授权+调用（含票据签发）
+C13-core-data-call,3,3453.77,core数据授权+调用（含票据签发）
+C13-core-data-call,4,3403.82,core数据授权+调用（含票据签发）
+C13-core-data-call,5,3550.95,core数据授权+调用（含票据签发）
+C13-core-data-call,6,3616.44,core数据授权+调用（含票据签发）
+C13-core-data-call,7,3545.54,core数据授权+调用（含票据签发）
+C13-core-data-call,8,3470.28,core数据授权+调用（含票据签发）
+C13-core-data-call,9,3371.34,core数据授权+调用（含票据签发）
+C13-core-data-call,10,3451.27,core数据授权+调用（含票据签发）
+C13-core-data-call,11,3385.52,core数据授权+调用（含票据签发）
+C13-core-data-call,12,3402.96,core数据授权+调用（含票据签发）
+C13-core-data-call,13,3476.72,core数据授权+调用（含票据签发）
+C13-core-data-call,14,3578.56,core数据授权+调用（含票据签发）
+C13-core-data-call,15,3570.11,core数据授权+调用（含票据签发）
+C13-core-data-call,16,3484.11,core数据授权+调用（含票据签发）
+C13-core-data-call,17,3519.17,core数据授权+调用（含票据签发）
+C13-core-data-call,18,3386.65,core数据授权+调用（含票据签发）
+C13-core-data-call,19,3467.03,core数据授权+调用（含票据签发）
+C13-core-data-call,20,3447.16,core数据授权+调用（含票据签发）
+C13-core-data-call,21,3483.27,core数据授权+调用（含票据签发）
+C13-core-data-call,22,3460.8,core数据授权+调用（含票据签发）
+C13-core-data-call,23,3357.65,core数据授权+调用（含票据签发）
+C13-core-data-call,24,3550.37,core数据授权+调用（含票据签发）
+C13-core-data-call,25,3687.22,core数据授权+调用（含票据签发）
+C13-core-data-call,26,3530.37,core数据授权+调用（含票据签发）
+C13-core-data-call,27,3510.25,core数据授权+调用（含票据签发）
+C13-core-data-call,28,3522.3,core数据授权+调用（含票据签发）
+C13-core-data-call,29,3518.61,core数据授权+调用（含票据签发）
+C13-core-data-call,30,3628.36,core数据授权+调用（含票据签发）
+C14-data-ticket-overhead,1,611.0,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,2,720.47,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,3,586.71,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,4,695.96,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,5,841.03,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,6,671.07,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,7,611.9,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,8,604.21,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,9,693.59,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,10,562.16,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,11,695.95,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,12,887.53,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,13,653.54,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,14,702.28,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,15,623.72,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,16,502.61,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,17,651.56,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,18,685.71,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,19,715.6,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,20,694.8,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,21,690.14,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,22,537.14,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,23,559.12,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,24,553.26,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,25,548.65,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,26,506.65,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,27,736.26,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,28,652.54,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,29,554.02,同序号important调用相对general调用的配对时延差
+C14-data-ticket-overhead,30,735.14,同序号important调用相对general调用的配对时延差
+C15-replay-plan-policy,1,2.94,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,2,3.22,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,3,1.94,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,4,2.21,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,5,1.94,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,6,2.06,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,7,1.69,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,8,1.56,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,9,2.02,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,10,1.77,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,11,1.41,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,12,1.38,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,13,1.88,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,14,1.97,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,15,2.21,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,16,1.84,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,17,1.87,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,18,2.22,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,19,1.92,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,20,2.06,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,21,2.03,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,22,1.45,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,23,1.69,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,24,1.58,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,25,1.62,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,26,2.38,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,27,1.63,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,28,2.13,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,29,1.32,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C15-replay-plan-policy,30,2.06,确定性候选计划解析与本地策略裁决（replay，非真实LLM推理）
+C16-success-latency,1,2821.76,成功tools/call
+C16-success-latency,2,2894.23,成功tools/call
+C16-success-latency,3,2978.93,成功tools/call
+C16-success-latency,4,2901.77,成功tools/call
+C16-success-latency,5,2955.56,成功tools/call
+C16-success-latency,6,2883.72,成功tools/call
+C16-success-latency,7,2772.15,成功tools/call
+C16-success-latency,8,2836.51,成功tools/call
+C16-success-latency,9,2856.89,成功tools/call
+C16-success-latency,10,2804.11,成功tools/call
+C16-success-latency,11,2775.1,成功tools/call
+C16-success-latency,12,2842.77,成功tools/call
+C16-success-latency,13,2828.49,成功tools/call
+C16-success-latency,14,2816.19,成功tools/call
+C16-success-latency,15,2812.24,成功tools/call
+C16-success-latency,16,2777.86,成功tools/call
+C16-success-latency,17,2839.61,成功tools/call
+C16-success-latency,18,2868.26,成功tools/call
+C16-success-latency,19,2789.75,成功tools/call
+C16-success-latency,20,2711.42,成功tools/call
+C16-success-latency,21,3008.81,成功tools/call
+C16-success-latency,22,2927.98,成功tools/call
+C16-success-latency,23,2817.66,成功tools/call
+C16-success-latency,24,2894.69,成功tools/call
+C16-success-latency,25,2820.22,成功tools/call
+C16-success-latency,26,2837.73,成功tools/call
+C16-success-latency,27,2851.11,成功tools/call
+C16-success-latency,28,3051.08,成功tools/call
+C16-success-latency,29,2926.51,成功tools/call
+C16-success-latency,30,2855.52,成功tools/call
+C16-denied-latency,1,1301.955356,拒绝tools/call（越权403）
+C16-denied-latency,2,1270.910327,拒绝tools/call（越权403）
+C16-denied-latency,3,1249.612821,拒绝tools/call（越权403）
+C16-denied-latency,4,1245.666006,拒绝tools/call（越权403）
+C16-denied-latency,5,1288.28235,拒绝tools/call（越权403）
+C16-denied-latency,6,1257.702685,拒绝tools/call（越权403）
+C16-denied-latency,7,1212.989535,拒绝tools/call（越权403）
+C16-denied-latency,8,1198.937027,拒绝tools/call（越权403）
+C16-denied-latency,9,1232.659091,拒绝tools/call（越权403）
+C16-denied-latency,10,1304.097935,拒绝tools/call（越权403）
+C16-denied-latency,11,1250.616168,拒绝tools/call（越权403）
+C16-denied-latency,12,1240.410964,拒绝tools/call（越权403）
+C16-denied-latency,13,1314.586288,拒绝tools/call（越权403）
+C16-denied-latency,14,1311.507505,拒绝tools/call（越权403）
+C16-denied-latency,15,1257.71012,拒绝tools/call（越权403）
+C16-denied-latency,16,1214.785814,拒绝tools/call（越权403）
+C16-denied-latency,17,1211.769381,拒绝tools/call（越权403）
+C16-denied-latency,18,1268.483036,拒绝tools/call（越权403）
+C16-denied-latency,19,1246.041007,拒绝tools/call（越权403）
+C16-denied-latency,20,1222.792006,拒绝tools/call（越权403）
+C16-denied-latency,21,1252.138777,拒绝tools/call（越权403）
+C16-denied-latency,22,1238.107711,拒绝tools/call（越权403）
+C16-denied-latency,23,1253.32305,拒绝tools/call（越权403）
+C16-denied-latency,24,1323.450077,拒绝tools/call（越权403）
+C16-denied-latency,25,1299.621888,拒绝tools/call（越权403）
+C16-denied-latency,26,1263.661889,拒绝tools/call（越权403）
+C16-denied-latency,27,1276.578183,拒绝tools/call（越权403）
+C16-denied-latency,28,1189.517774,拒绝tools/call（越权403）
+C16-denied-latency,29,1221.528651,拒绝tools/call（越权403）
+C16-denied-latency,30,1167.838152,拒绝tools/call（越权403）

@@ -1,0 +1,38 @@
+{
+  "transport": "single-host two-endpoint UDP sockets",
+  "not_claimed": [
+    "real TUN device",
+    "public-network NAT traversal",
+    "production VPN throughput"
+  ],
+  "sm9_impl": "gmalg",
+  "warmup": 3,
+  "repeat": 30,
+  "metrics": [
+    {
+      "metric": "P2P-UDP-SM9-handshake",
+      "count": 30,
+      "mean": 813.611,
+      "median": 814.639,
+      "stdev": 17.742,
+      "p95": 844.662,
+      "min": 771.639,
+      "max": 851.23,
+      "note": "ST_net通过后，双UDP端点SM9协商的端到端时延"
+    },
+    {
+      "metric": "P2P-UDP-frame-rtt",
+      "count": 30,
+      "mean": 2.214,
+      "median": 2.154,
+      "stdev": 0.354,
+      "p95": 2.711,
+      "min": 1.63,
+      "max": 3.308,
+      "note": "SM4-CBC+HMAC-SM3帧经UDP内核栈的往返确认时延"
+    }
+  ],
+  "negative_total": 3,
+  "negative_passed": 3,
+  "all_passed": true
+}

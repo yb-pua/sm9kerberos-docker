@@ -158,7 +158,7 @@ def test_single_node_full_chain():
     st, r = mcp(sess["sid"], sess["token"], "tools/list", rpc_id=2)
     assert st == 200
     names = [t["name"] for t in r["result"]["tools"]]
-    assert len(names) >= 3, names
+    assert {"system.status", "protected.echo"} <= set(names), names
 
     st, c = mcp(sess["sid"], sess["token"], "tools/call",
                 {"name": "protected.echo", "arguments": {"message": "x"}},
@@ -192,7 +192,8 @@ def test_02_owner_sticky(n_nodes):
     seen = set()
     for _ in range(5):
         st, r = _req("GET", f"/api/v1/auth/sessions/{sess['sid']}",
-                     headers={"X-Session-ID": sess["sid"]})
+                     headers={"Authorization": f"Bearer {sess['token']}",
+                              "X-Session-ID": sess["sid"]})
         assert st == 200, r
         seen.add(r.get("owner_node"))
     assert seen == {sess["owner"]}, f"粘滞被破坏: {seen}"
@@ -210,7 +211,8 @@ def test_03_bootstrap_body_routes_owner(n_nodes):
                   "fixture_subject_id": "bodyroute"})
     assert st == 200 and b["ok"], b
     st, info = _req("GET", f"/api/v1/auth/sessions/{sid}",
-                    headers={"X-Session-ID": sid})
+                    headers={"Authorization": f"Bearer {b['session_token']}",
+                             "X-Session-ID": sid})
     assert info.get("owner_node") == b["summary"]["owner_node"]
 
 
@@ -229,7 +231,8 @@ def test_04_owner_kill_unavailable(n_nodes):
     try:
         # owner 死亡：明确报错，绝不伪造迁移
         st, r = _req("GET", f"/api/v1/auth/sessions/{sess['sid']}",
-                     headers={"X-Session-ID": sess["sid"]})
+                     headers={"Authorization": f"Bearer {sess['token']}",
+                              "X-Session-ID": sess["sid"]})
         assert st == 503, (st, r)
         assert r["error"]["code"] == "SESSION_OWNER_UNAVAILABLE"
         assert r["error"]["retryable"] is True
@@ -320,7 +323,8 @@ def test_11_cross_session_isolation_and_chains():
 
     # B 的会话资源对 A 不可见：B 的 admission 只有 B 自己能查
     st3, r3 = _req("GET", f"/api/v1/network/admissions/{b['admission_id']}",
-                   headers={"X-Session-ID": a["sid"]})
+                   headers={"Authorization": f"Bearer {a['token']}",
+                            "X-Session-ID": a["sid"]})
     assert st3 == 404, (st3, r3)
 
     # 各自 tools/call 的审计链独立且 intact

@@ -74,13 +74,18 @@ initialize → notifications/initialized → tools/list → tools/call*
 | `protected.echo` | 受保护回声（走完整四步验证，用于演示/压测） |
 | `audit.query_self` | 查询本会话审计事件 |
 | `node.info` | 所在节点信息 |
+| `data.important.read` | 读重要级演示数据（必须追加数据票据） |
+| `data.core.read` | 读核心级演示数据（必须追加数据票据） |
 
-每次 **tools/call 都在 S 端新签一对票据**（st_net + st_data），执行四步验证
-后返回：
+每次 **tools/call 都在 S 端新签网络票据（st_net）**；当目标资源为
+重要/核心级时，服务端按资源目录判定等级并**追加数据票据（st_data）**。
+一般数据不签发第二张数据票据。执行四步验证后返回：
 
 ```json
-{"result": {"ok": true, ..., 
- "meta": {"ticket_id": "..", "pair_id": "..",
+{"result": {"ok": true, ...,
+ "meta": {"ticket_id": "..", "network_ticket_id": "..",
+          "data_ticket_id": "..", "data_level": "general|important|core",
+          "task_id": "..", "grant_id": "..", "tunnel_id": "..",
           "audit_chain_scope": "ticket:<ticket_id>",
           "owner_node": "<node_id>", "trace_id": "t-..", "elapsed_ms": ..}}}
 ```

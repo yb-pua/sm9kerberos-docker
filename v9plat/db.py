@@ -45,6 +45,15 @@ CREATE INDEX IF NOT EXISTS idx_audit_ticket ON audit_events(ticket_id);
 CREATE TABLE IF NOT EXISTS node_runs (
   node_id TEXT PRIMARY KEY, hostname TEXT, started_at DOUBLE PRECISION,
   last_seen DOUBLE PRECISION, health TEXT);
+CREATE TABLE IF NOT EXISTS data_general (
+  resource_id TEXT, record_id TEXT, payload TEXT,
+  PRIMARY KEY(resource_id, record_id));
+CREATE TABLE IF NOT EXISTS data_important (
+  resource_id TEXT, record_id TEXT, payload TEXT,
+  PRIMARY KEY(resource_id, record_id));
+CREATE TABLE IF NOT EXISTS data_core (
+  resource_id TEXT, record_id TEXT, payload TEXT,
+  PRIMARY KEY(resource_id, record_id));
 """
 
 SCHEMA_SQLITE = """
@@ -72,6 +81,15 @@ CREATE INDEX IF NOT EXISTS idx_audit_ticket ON audit_events(ticket_id);
 CREATE TABLE IF NOT EXISTS node_runs (
   node_id TEXT PRIMARY KEY, hostname TEXT, started_at REAL,
   last_seen REAL, health TEXT);
+CREATE TABLE IF NOT EXISTS data_general (
+  resource_id TEXT, record_id TEXT, payload TEXT,
+  PRIMARY KEY(resource_id, record_id));
+CREATE TABLE IF NOT EXISTS data_important (
+  resource_id TEXT, record_id TEXT, payload TEXT,
+  PRIMARY KEY(resource_id, record_id));
+CREATE TABLE IF NOT EXISTS data_core (
+  resource_id TEXT, record_id TEXT, payload TEXT,
+  PRIMARY KEY(resource_id, record_id));
 """
 
 
@@ -96,6 +114,24 @@ class Database:
             for stmt in [s.strip() for s in schema.split(";") if s.strip()]:
                 cur.execute(stmt)
             self._conn.commit()
+        self._seed_paper_resources()
+
+    def _seed_paper_resources(self):
+        fixtures = {
+            "data_general": ("general:status", "G-001",
+                             {"value": "general-demo-record"}),
+            "data_important": ("important:records", "I-001",
+                               {"value": "important-demo-record"}),
+            "data_core": ("core:records", "C-001",
+                          {"value": "core-demo-record"}),
+        }
+        for table, (resource_id, record_id, payload) in fixtures.items():
+            self._exec(
+                f"INSERT INTO {table}(resource_id,record_id,payload) "
+                f"VALUES({self._ph},{self._ph},{self._ph}) "
+                f"ON CONFLICT (resource_id,record_id) DO NOTHING",
+                (resource_id, record_id,
+                 json.dumps(payload, ensure_ascii=False, sort_keys=True)))
 
     def _exec(self, sql, args=(), fetch=False):
         """返回 (rows|None, rowcount)。"""
@@ -191,6 +227,19 @@ class Database:
         return {"grant_id": r[0], "session_id": r[1],
                 "claims": json.loads(r[2] or "{}"), "created_at": r[3],
                 "expires_at": r[4], "revoked_at": r[5]}
+
+    def read_classified_resource(self, level: str, resource_id: str,
+                                 limit: int = 20) -> list:
+        tables = {"general": "data_general",
+                  "important": "data_important", "core": "data_core"}
+        table = tables.get(str(level).lower())
+        if table is None:
+            raise ValueError("invalid data level")
+        rows, _ = self._exec(
+            f"SELECT record_id,payload FROM {table} WHERE resource_id="
+            f"{self._ph} ORDER BY record_id LIMIT {max(1, min(int(limit), 100))}",
+            (resource_id,), fetch=True)
+        return [{"id": r[0], **json.loads(r[1] or "{}")} for r in rows]
 
     # ------------------------------------------------------------------
     # 审计链（SM3 哈希链：hash_n = SM3(prev_hash || canonical(event))）
